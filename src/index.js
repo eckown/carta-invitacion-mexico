@@ -163,11 +163,11 @@ function cleanPhone(val, maxLen = 22) {
 
 function escapeHtml(str) {
   return String(str || '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
+    .replace(/&/g, '&')
+    .replace(/</g, '<')
+    .replace(/>/g, '>')
+    .replace(/"/g, '"')
+    .replace(/'/g, ''');
 }
 
 function isValidEmail(email) {
@@ -298,15 +298,15 @@ async function sendDifferentiatedEmails(env, url, { folio, plan, lang, isTest = 
   const remindersHtml = (cal.before48h || cal.departure)
     ? `<p style="margin:16px 0 8px;"><strong>${isEn ? 'Reminders (add to calendar):' : 'Recordatorios (agrega a tu calendario):'}</strong></p>
        <ul style="margin:0 0 16px;padding-left:18px;">
-         ${cal.before48h ? `<li><a href="${cal.before48h}">${isEn ? '48 hours before arrival' : '48 horas antes del vuelo'}</a></li>` : ''}
-         ${cal.departure ? `<li><a href="${cal.departure}">${isEn ? 'Scheduled departure date' : 'Fecha de salida programada'}</a></li>` : ''}
+         ${cal.before48h ? `<li><a href="${escapeHtml(cal.before48h)}">${isEn ? '48 hours before arrival' : '48 horas antes del vuelo'}</a></li>` : ''}
+         ${cal.departure ? `<li><a href="${escapeHtml(cal.departure)}">${isEn ? 'Scheduled departure date' : 'Fecha de salida programada'}</a></li>` : ''}
        </ul>`
     : '';
 
   const actionsHtml = `
     <p style="margin:20px 0;">
-      ${isFullKit ? `<a href="${editUrl}" style="display:inline-block;padding:10px 16px;background:#0f766e;color:#fff;text-decoration:none;border-radius:6px;margin-right:8px;">${isEn ? 'Edit folio (72 h)' : 'Editar folio (72 h)'}</a>` : ''}
-      <a href="${deleteUrl}" style="display:inline-block;padding:10px 16px;background:#dc2626;color:#fff;text-decoration:none;border-radius:6px;">${isEn ? 'Delete my data now' : 'Eliminar mis datos ahora'}</a>
+      ${isFullKit ? `<a href="${escapeHtml(editUrl)}" style="display:inline-block;padding:10px 16px;background:#0f766e;color:#fff;text-decoration:none;border-radius:6px;margin-right:8px;">${isEn ? 'Edit folio (72 h)' : 'Editar folio (72 h)'}</a>` : ''}
+      <a href="${escapeHtml(deleteUrl)}" style="display:inline-block;padding:10px 16px;background:#dc2626;color:#fff;text-decoration:none;border-radius:6px;">${isEn ? 'Delete my data now' : 'Eliminar mis datos ahora'}</a>
     </p>`;
 
   const hostHtml = isEn
@@ -612,7 +612,7 @@ export default {
       });
     }
 
-    // 4. Eliminación manual de datos (conserva registro contable anónimo en folios_ledger)
+    // 4. Eliminación manual de datos (conserva 'paid' en folios_ledger para histórico contable)
     if (path.startsWith('/api/folio/') && request.method === 'DELETE') {
       const code = path.replace('/api/folio/', '').trim().toUpperCase();
       if (!isValidFolioCode(code)) {
@@ -622,7 +622,9 @@ export default {
       const now = Date.now();
       await env.DB.batch([
         env.DB.prepare('DELETE FROM drafts_temp WHERE folio = ?').bind(code),
-        env.DB.prepare("UPDATE folios_ledger SET payment_status = 'deleted', deleted_at = ? WHERE folio = ?").bind(now, code)
+        env.DB.prepare(
+          "UPDATE folios_ledger SET payment_status = CASE WHEN payment_status = 'paid' THEN 'paid' ELSE 'deleted' END, deleted_at = COALESCE(deleted_at, ?) WHERE folio = ?"
+        ).bind(now, code)
       ]);
 
       return jsonResponse({ ok: true, deleted: true, folio: code });
@@ -766,6 +768,16 @@ export default {
       if (ledger.payment_status === 'paid') {
         return jsonResponse({ ok: false, error: 'Este folio ya fue pagado.' }, 409);
       }
+      if (ledger.payment_status === 'deleted') {
+        return jsonResponse({ ok: false, error: 'Este folio fue eliminado. Genera uno nuevo para continuar.' }, 410);
+      }
+
+      const draft = await env.DB.prepare(
+        'SELECT expires_at FROM drafts_temp WHERE folio = ?'
+      ).bind(code).first();
+      if (!draft || draft.expires_at <= Date.now()) {
+        return jsonResponse({ ok: false, error: 'El borrador expiró o fue eliminado. Genera un folio nuevo para pagar.' }, 410);
+      }
 
       const unitAmount = Math.round(Number(ledger.amount_usd) * 100);
       const returnBase = getReturnBase(url, ledger.lang);
@@ -814,7 +826,7 @@ export default {
       return jsonResponse({ ok: true, checkoutUrl: session.url, sessionId: session.id });
     }
 
-    // 4.3B. Webhook oficial de Stripe (valida firma HMAC-SHA256)
+    // 4.3B. Webhook oficial de Stripe (valida firma HMAC-SHA256 e idempotencia estricta)
     if (path === '/api/webhook/stripe' && request.method === 'POST') {
       const rawBody = await request.text();
       const sig = request.headers.get('Stripe-Signature') || '';
@@ -835,7 +847,7 @@ export default {
         const code = String(session.metadata?.folio || session.client_reference_id || '').trim().toUpperCase();
         if (isValidFolioCode(code) && session.payment_status === 'paid') {
           const ledger = await env.DB.prepare(
-            'SELECT plan, lang, payment_status FROM folios_ledger WHERE folio = ?'
+            'SELECT plan, lang FROM folios_ledger WHERE folio = ?'
           ).bind(code).first();
 
           const draft = await env.DB.prepare(
@@ -846,7 +858,7 @@ export default {
           const now = Date.now();
           const isTest = session.livemode === false ? 1 : 0;
 
-          await env.DB.prepare(
+          const upd = await env.DB.prepare(
             `UPDATE folios_ledger
              SET provider = 'stripe',
                  provider_tx_id = ?,
@@ -867,16 +879,18 @@ export default {
             code
           ).run();
 
-          await logEvent(env, {
-            folio: code,
-            type: 'stripe_paid',
-            level: 'info',
-            message: `Pago confirmado (${session.amount_total / 100} ${(session.currency || 'usd').toUpperCase()})`,
-            isTest
-          });
+          if (upd.meta?.changes > 0) {
+            await logEvent(env, {
+              folio: code,
+              type: 'stripe_paid',
+              level: 'info',
+              message: `Pago confirmado (${session.amount_total / 100} ${(session.currency || 'usd').toUpperCase()})`,
+              isTest
+            });
 
-          if (ledger && ledger.payment_status !== 'paid' && ctx?.waitUntil) {
-            ctx.waitUntil(sendDifferentiatedEmails(env, url, { folio: code, plan: ledger.plan, lang: ledger.lang, isTest }));
+            if (ledger && ctx?.waitUntil) {
+              ctx.waitUntil(sendDifferentiatedEmails(env, url, { folio: code, plan: ledger.plan, lang: ledger.lang, isTest }));
+            }
           }
         }
       }
