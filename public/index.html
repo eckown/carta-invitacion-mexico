@@ -2356,8 +2356,8 @@ function calcAge(dobIso, refIso) {
       if (info.status === 'deleted' || !info.active) {
         resEl.className = 'alert-pill is-info';
         resEl.textContent = currentLang === 'es'
-          ? 'Folio ' + info.folio + ' registrado (' + info.status + '), pero sus datos personales ya fueron eliminados.'
-          : 'Reference ' + info.folio + ' is logged (' + info.status + '), but its personal data has already been deleted.';
+          ? 'Folio ' + info.folio + ' registrado (' + info.status + '), sus datos personales ya fueron eliminados.'
+          : 'Reference ' + info.folio + ' is logged (' + info.status + '), personal data has already been deleted.';
         return;
       }
 
