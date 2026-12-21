@@ -1834,9 +1834,22 @@ function loadAirportsFromApi() {
         currentLang = lang;
         document.documentElement.lang = lang;
         document.title = i18n[lang].pageTitle;
-        $('langEs').classList.toggle('is-active', lang === 'es');
-        $('langEn').classList.toggle('is-active', lang === 'en');
-
+     $('langEs').addEventListener('click', function () {
+  saveDraft();
+  if (location.pathname.indexOf('/en/') !== -1) {
+    location.href = '../';
+  } else {
+    setLang('es');
+  }
+});
+$('langEn').addEventListener('click', function () {
+  saveDraft();
+  if (location.pathname.indexOf('/en/') === -1) {
+    location.href = './en/';
+  } else {
+    setLang('en');
+  }
+});
         document.querySelectorAll('[data-i18n]').forEach(function (el) {
           var key = el.getAttribute('data-i18n');
           if (i18n[lang][key] !== undefined) {
