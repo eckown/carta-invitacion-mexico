@@ -137,7 +137,17 @@ async function purgeExpired(env) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    const path = url.pathname;
+    const BASE_PATH = '/apps/carta-invitacion-mexico';
+const isUnderBase = url.pathname === BASE_PATH || url.pathname.startsWith(BASE_PATH + '/');
+
+// Redirige /apps/carta-invitacion-mexico -> /apps/carta-invitacion-mexico/ (para que ./en/ y ./logo.svg resuelvan bien)
+if (url.pathname === BASE_PATH) {
+  return Response.redirect(url.origin + BASE_PATH + '/' + url.search, 301);
+}
+
+const path = isUnderBase
+  ? (url.pathname.slice(BASE_PATH.length) || '/')
+  : url.pathname;
 
     // 1. Catálogo de aeropuertos (validado desde src/aeropuertos.json)
     if (path === '/api/aeropuertos' && request.method === 'GET') {
@@ -405,16 +415,18 @@ export default {
       return jsonResponse({ ok: true, cleaned: true });
     }
     // 5. Servir archivos estáticos desde public/ con cabeceras de seguridad
-    const assetRes = await env.ASSETS.fetch(request);
-    const headers = new Headers(assetRes.headers);
-    for (const [k, v] of Object.entries(SECURITY_HEADERS)) {
-      headers.set(k, v);
-    }
-    return new Response(assetRes.body, {
-      status: assetRes.status,
-      statusText: assetRes.statusText,
-      headers
-    });
+const assetUrl = new URL(request.url);
+assetUrl.pathname = path;
+const assetRes = await env.ASSETS.fetch(new Request(assetUrl.toString(), request));
+const headers = new Headers(assetRes.headers);
+for (const [k, v] of Object.entries(SECURITY_HEADERS)) {
+  headers.set(k, v);
+}
+return new Response(assetRes.body, {
+  status: assetRes.status,
+  statusText: assetRes.statusText,
+  headers
+});
   },
 
   // Cron cada hora para purgar borradores vencidos (>72 h)
