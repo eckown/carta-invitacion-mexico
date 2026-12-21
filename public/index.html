@@ -6,12 +6,12 @@
   <title>Carta de Invitación a México (Aeropuerto) | Rutas Viajantes</title>
   <meta name="description" content="Genera tu carta de invitación para ingresar a México por aeropuerto. Vista previa en vivo para el INM, checklist de anexos, firma digital, versión editable (.docx) y copia espejo en inglés." />
   <meta name="robots" content="index, follow" />
-  <link rel="canonical" href="https://rutasviajantes.com/herramientas/carta-invitacion-mexico/" />
+  <link rel="canonical" href="https://rutasviajantes.com/apps/carta-invitacion-mexico/" />
 
   <!-- Hreflang preparado para la ruta /en/ en Fase 2 (Cloudflare Workers) -->
-  <link rel="alternate" hreflang="es" href="https://rutasviajantes.com/herramientas/carta-invitacion-mexico/" />
-  <link rel="alternate" hreflang="en" href="https://rutasviajantes.com/herramientas/carta-invitacion-mexico/en/" />
-  <link rel="alternate" hreflang="x-default" href="https://rutasviajantes.com/herramientas/carta-invitacion-mexico/" />
+  <link rel="alternate" hreflang="es" href="https://rutasviajantes.com/apps/carta-invitacion-mexico/" />
+  <link rel="alternate" hreflang="en" href="https://rutasviajantes.com/apps/carta-invitacion-mexico/en/" />
+  <link rel="alternate" hreflang="x-default" href="https://rutasviajantes.com/apps/carta-invitacion-mexico/" />
 
   <!-- Open Graph / Twitter -->
   <meta property="og:type" content="website" />
@@ -20,8 +20,8 @@
   <meta property="og:locale:alternate" content="en_US" />
   <meta property="og:title" content="Carta de Invitación a México (Aeropuerto) | Rutas Viajantes" />
   <meta property="og:description" content="Crea una carta formal de invitación para el filtro migratorio del INM en aeropuertos de México. Borrador gratis, carta limpia ($5 USD) y kit completo adaptado ($15 USD)." />
-  <meta property="og:url" content="https://rutasviajantes.com/herramientas/carta-invitacion-mexico/" />
-  <meta property="og:image" content="https://rutasviajantes.com/herramientas/carta-invitacion-mexico/logo.svg" />
+  <meta property="og:url" content="https://rutasviajantes.com/apps/carta-invitacion-mexico/" />
+  <meta property="og:image" content="https://rutasviajantes.com/apps/carta-invitacion-mexico/logo.svg" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Carta de Invitación a México (Aeropuerto) | Rutas Viajantes" />
   <meta name="twitter:description" content="Generador de carta de invitación para entrar a México por aeropuerto con vista previa en vivo, checklist y borrado automático en 72 h." />
@@ -1317,7 +1317,7 @@
   <script>
     (function () {
       'use strict';
-
+      const API_BASE = '/apps/carta-invitacion-mexico/api';
       var STORAGE_KEY = 'rv_carta_mx_v1_draft';
       var FOLIO_KEY = 'rv_carta_mx_v1_folio';
       var currentLang = 'es';
@@ -1382,7 +1382,7 @@ function populateAirportsSelect(list) {
 }
 
 function loadAirportsFromApi() {
-  fetch('/api/aeropuertos')
+  fetch(API_BASE + '/aeropuertos')
     .then(function (res) { return res.ok ? res.json() : null; })
     .then(function (data) {
       if (data && data.ok && Array.isArray(data.airports) && data.airports.length) {
@@ -2167,7 +2167,7 @@ function calcAge(dobIso, refIso) {
     return;
   }
 
-  fetch('/api/folio/' + encodeURIComponent(code), { method: 'DELETE' })
+  fetch(API_BASE + '/folio/' + encodeURIComponent(code), { method: 'DELETE' })
     .finally(function () {
       clearAll();
     });
@@ -2270,7 +2270,7 @@ function calcAge(dobIso, refIso) {
 
     var turnstileInput = document.querySelector('[name="cf-turnstile-response"]');
     var turnstileToken = turnstileInput ? turnstileInput.value : '';
-  fetch('/api/folio', {
+  fetch(API_BASE + '/folio', {
 
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -2341,7 +2341,7 @@ function calcAge(dobIso, refIso) {
   resEl.className = 'alert-pill is-info';
   resEl.textContent = currentLang === 'es' ? 'Consultando...' : 'Checking...';
 
-  fetch('/api/folio/' + encodeURIComponent(query))
+  fetch(API_BASE + '/folio/' + encodeURIComponent(query))
     .then(function (res) {
       return res.json().then(function (data) { return { ok: res.ok, data: data }; });
     })
