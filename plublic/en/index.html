@@ -20,6 +20,7 @@
 <meta property="og:description" content="Draft a formal invitation letter for Mexico's INM airport screening. Free draft, clean letter ($5 USD), and AI-tailored full kit ($15 USD)." />
 <meta property="og:url" content="https://rutasviajantes.com/herramientas/carta-invitacion-mexico/en/" />
 <meta property="og:image" content="https://rutasviajantes.com/herramientas/carta-invitacion-mexico/logo.svg" />
+ <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
   <!-- Datos estructurados JSON-LD -->
   <script type="application/ld+json">
   {
@@ -1231,6 +1232,7 @@
         <input type="email" id="dlGuestEmail" maxlength="80" data-i18n-placeholder="phGuestEmail" placeholder="viajero@ejemplo.com" />
       </div>
 
+      <div class="cf-turnstile" data-sitekey="0x4AAAAAAG5v0nruVagV_xvv" data-theme="light" style="margin:8px 0;"></div>
       <div id="checkoutAlert" class="alert-pill" role="status"></div>
 
       <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:14px; flex-wrap:wrap;">
@@ -2242,7 +2244,7 @@ function calcAge(dobIso, refIso) {
   var emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   var alertBox = $('checkoutAlert');
   var btn = $('checkoutConfirmBtn');
-
+          
   if (!emailRe.test(hEmail)) {
     alertBox.className = 'alert-pill is-err';
     alertBox.textContent = currentLang === 'es' ? 'Ingresa un correo válido para el anfitrión.' : 'Enter a valid host email address.';
@@ -2274,6 +2276,9 @@ function calcAge(dobIso, refIso) {
   alertBox.textContent = currentLang === 'es' ? 'Generando folio seguro...' : 'Generating secure reference...';
 
   fetch('/api/folio', {
+    var turnstileInput = document.querySelector('[name="cf-turnstile-response"]');
+    var turnstileToken = turnstileInput ? turnstileInput.value : '';
+
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -2282,7 +2287,8 @@ function calcAge(dobIso, refIso) {
       guestEmail: gEmail,
       lang: currentLang,
       airportIata: airportIata,
-      fields: fieldsPayload
+      fields: fieldsPayload,
+      turnstileToken: turnstileToken
     })
   })
     .then(function (res) {
