@@ -88,6 +88,26 @@ export default {
     // 2. Crear borrador y folio único (gratis o previo a pago)
     if (path === '/api/folio' && request.method === 'POST') {
       let body;
+      // Validación anti-bots con Cloudflare Turnstile
+if (env.TURNSTILE_SECRET) {
+  const token = String(body.turnstileToken || '');
+  if (!token) {
+    return jsonResponse({ ok: false, error: 'Por favor completa la verificación de seguridad.' }, 400);
+  }
+  const verifyRes = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      secret: env.TURNSTILE_SECRET,
+      response: token,
+      remoteip: request.headers.get('CF-Connecting-IP') || ''
+    })
+  });
+  const verifyData = await verifyRes.json();
+  if (!verifyData.success) {
+    return jsonResponse({ ok: false, error: 'Verificación anti-bot inválida. Intenta de nuevo.' }, 403);
+  }
+}
       try {
         const raw = await request.text();
         if (raw.length > 25000) return jsonResponse({ ok: false, error: 'Payload demasiado grande.' }, 413);
