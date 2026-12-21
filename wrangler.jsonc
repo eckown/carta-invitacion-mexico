@@ -17,7 +17,7 @@
   "triggers": {
     "crons": ["0 * * * *"]
   }
-}
+},
 {
   "observability": {
     "logs": {
