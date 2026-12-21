@@ -1341,25 +1341,56 @@
       }, { passive: true });
 
       var iataMap = {
-        MEX: 'Aeropuerto Internacional de la Ciudad de México (AICM - MEX)',
-        NLU: 'Aeropuerto Internacional Felipe Ángeles (AIFA - NLU)',
-        CUN: 'Aeropuerto Internacional de Cancún (CUN)',
-        GDL: 'Aeropuerto Internacional de Guadalajara (GDL)',
-        MTY: 'Aeropuerto Internacional de Monterrey (MTY)',
-        TIJ: 'Aeropuerto Internacional de Tijuana (TIJ)',
-        SJD: 'Aeropuerto Internacional de Los Cabos (SJD)',
-        CTM: 'Aeropuerto Internacional de Chetumal (CTM)',
-        PVR: 'Aeropuerto Internacional de Puerto Vallarta (PVR)',
-        MID: 'Aeropuerto Internacional de Mérida (MID)',
-        OAX: 'Aeropuerto Internacional de Oaxaca (OAX)',
-        BJX: 'Aeropuerto Internacional del Bajío (BJX)',
-        QRO: 'Aeropuerto Internacional de Querétaro (QRO)',
-        MZT: 'Aeropuerto Internacional de Mazatlán (MZT)',
-        CZM: 'Aeropuerto Internacional de Cozumel (CZM)',
-        HUX: 'Aeropuerto Internacional de Bahías de Huatulco (HUX)',
-        ZIH: 'Aeropuerto Internacional de Ixtapa-Zihuatanejo (ZIH)',
-        TQO: 'Aeropuerto Internacional de Tulum (TQO)'
-      };
+  MEX: 'Aeropuerto Internacional de Ciudad de México (AICM) (MEX)',
+  CUN: 'Aeropuerto Internacional de Cancún (CUN)',
+  GDL: 'Aeropuerto Internacional de Guadalajara (GDL)',
+  MTY: 'Aeropuerto Internacional de Monterrey (MTY)'
+};
+
+function populateAirportsSelect(list) {
+  var sel = $('airport');
+  var currentVal = sel.value;
+  sel.innerHTML = '';
+
+  list.forEach(function (a) {
+    var label = a.iata ? a.nombre + ' (' + a.iata + ')' : a.nombre;
+    var val = a.iata
+      ? 'Aeropuerto Internacional de ' + a.nombre + ' (' + a.iata + ')'
+      : 'Aeropuerto de ' + a.nombre;
+    if (a.iata) iataMap[a.iata] = val;
+    var opt = document.createElement('option');
+    opt.value = val;
+    opt.textContent = label;
+    if (a.iata) opt.setAttribute('data-iata', a.iata);
+    sel.appendChild(opt);
+  });
+
+  var otherOpt = document.createElement('option');
+  otherOpt.value = 'Otro';
+  otherOpt.setAttribute('data-i18n', 'optAirportOther');
+  otherOpt.textContent = currentLang === 'es' ? 'Otro aeropuerto internacional' : 'Other international airport';
+  sel.appendChild(otherOpt);
+
+  if (currentVal && Array.prototype.some.call(sel.options, function (o) { return o.value === currentVal; })) {
+    sel.value = currentVal;
+  } else if (iataMap.MEX) {
+    sel.value = iataMap.MEX;
+  }
+  updatePreview();
+}
+
+function loadAirportsFromApi() {
+  fetch('/api/aeropuertos')
+    .then(function (res) { return res.ok ? res.json() : null; })
+    .then(function (data) {
+      if (data && data.ok && Array.isArray(data.airports) && data.airports.length) {
+        populateAirportsSelect(data.airports);
+      }
+    })
+    .catch(function () {
+      // Mantiene el respaldo mínimo sin romper el formulario
+    });
+}
 
       var toneDescriptions = {
         es: {
@@ -2119,10 +2150,26 @@ function calcAge(dobIso, refIso) {
         openModal('deleteConfirmModal');
       });
       $('confirmDeleteBtn').addEventListener('click', function () {
-        closeModal('deleteConfirmModal');
-        clearAll();
-      });
+  var code = ($('folioCode').textContent || '').trim().toUpperCase();
+  if (!code || code === '—') {
+    try {
+      var saved = JSON.parse(localStorage.getItem(FOLIO_KEY) || 'null');
+      code = saved ? saved.code : '';
+    } catch (e) {}
+  }
 
+  closeModal('deleteConfirmModal');
+
+  if (!code || !/^RV-[A-Z2-9]{6,10}$/.test(code)) {
+    clearAll();
+    return;
+  }
+
+  fetch('/api/folio/' + encodeURIComponent(code), { method: 'DELETE' })
+    .finally(function () {
+      clearAll();
+    });
+});
       function startCountdown(expiresAt) {
         if (ttlTimer) clearInterval(ttlTimer);
         function tick() {
@@ -2183,51 +2230,88 @@ function calcAge(dobIso, refIso) {
       $('btnDownloadFreeHeader').addEventListener('click', function () { openCheckoutModal('free'); });
 
       $('checkoutConfirmBtn').addEventListener('click', function () {
-        var hEmail = $('dlHostEmail').value.trim();
-        var gEmail = $('dlGuestEmail').value.trim();
-        var emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-        var alertBox = $('checkoutAlert');
+  var hEmail = $('dlHostEmail').value.trim();
+  var gEmail = $('dlGuestEmail').value.trim();
+  var emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  var alertBox = $('checkoutAlert');
+  var btn = $('checkoutConfirmBtn');
 
-        if (!emailRe.test(hEmail)) {
-          alertBox.className = 'alert-pill is-err';
-          alertBox.textContent = currentLang === 'es' ? 'Ingresa un correo válido para el anfitrión.' : 'Enter a valid host email address.';
-          return;
-        }
-        if (pendingPlan !== 'free' && !emailRe.test(gEmail)) {
-          alertBox.className = 'alert-pill is-err';
-          alertBox.textContent = currentLang === 'es' ? 'En los planes de pago, ingresa también un correo válido para el invitado.' : 'For paid plans, please also enter a valid guest email.';
-          return;
-        }
-        if (gEmail && !emailRe.test(gEmail)) {
-          alertBox.className = 'alert-pill is-err';
-          alertBox.textContent = currentLang === 'es' ? 'El correo del invitado no tiene un formato válido.' : 'The guest email format is invalid.';
-          return;
-        }
+  if (!emailRe.test(hEmail)) {
+    alertBox.className = 'alert-pill is-err';
+    alertBox.textContent = currentLang === 'es' ? 'Ingresa un correo válido para el anfitrión.' : 'Enter a valid host email address.';
+    return;
+  }
+  if (pendingPlan !== 'free' && !emailRe.test(gEmail)) {
+    alertBox.className = 'alert-pill is-err';
+    alertBox.textContent = currentLang === 'es' ? 'En los planes de pago, ingresa también un correo válido para el invitado.' : 'For paid plans, please also enter a valid guest email.';
+    return;
+  }
+  if (gEmail && !emailRe.test(gEmail)) {
+    alertBox.className = 'alert-pill is-err';
+    alertBox.textContent = currentLang === 'es' ? 'El correo del invitado no tiene un formato válido.' : 'The guest email format is invalid.';
+    return;
+  }
 
-        var existing = null;
-        try { existing = JSON.parse(localStorage.getItem(FOLIO_KEY) || 'null'); } catch (e) {}
-        if (!existing) {
-          existing = {
-            code: 'RV-' + Math.random().toString(36).substring(2, 8).toUpperCase(),
-            expiresAt: Date.now() + 72 * 3600 * 1000
-          };
-          try { localStorage.setItem(FOLIO_KEY, JSON.stringify(existing)); } catch (e) {}
-        }
-        $('folioCode').textContent = existing.code;
-        $('folioBanner').classList.add('is-visible');
-        startCountdown(existing.expiresAt);
+  var selAirport = $('airport');
+  var selectedOpt = selAirport.options[selAirport.selectedIndex];
+  var airportIata = selectedOpt ? (selectedOpt.getAttribute('data-iata') || '') : '';
+  if (!airportIata && $('airportCode').value.trim().length === 3) {
+    airportIata = $('airportCode').value.trim().toUpperCase();
+  }
 
-        if (pendingPlan === 'free') {
-          closeModal('checkoutModal');
-          window.print();
-        } else {
-          alertBox.className = 'alert-pill is-info';
-          alertBox.textContent = currentLang === 'es'
-            ? 'Fase 1 local: folio ' + existing.code + ' generado. La pasarela de pago único ($' + pendingPlan + ' USD) se conectará en la Fase 4 con Stripe Checkout / PayPal.'
-            : 'Phase 1 local: reference ' + existing.code + ' generated. One-time payment ($' + pendingPlan + ' USD) will connect in Phase 4 via Stripe Checkout / PayPal.';
-        }
-      });
+  var fieldsPayload = {};
+  fieldIds.forEach(function (id) { fieldsPayload[id] = $(id).value; });
 
+  btn.disabled = true;
+  alertBox.className = 'alert-pill is-info';
+  alertBox.textContent = currentLang === 'es' ? 'Generando folio seguro...' : 'Generating secure reference...';
+
+  fetch('/api/folio', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      plan: pendingPlan,
+      hostEmail: hEmail,
+      guestEmail: gEmail,
+      lang: currentLang,
+      airportIata: airportIata,
+      fields: fieldsPayload
+    })
+  })
+    .then(function (res) {
+      return res.json().then(function (data) { return { ok: res.ok, data: data }; });
+    })
+    .then(function (result) {
+      btn.disabled = false;
+      if (!result.ok || !result.data.ok) {
+        alertBox.className = 'alert-pill is-err';
+        alertBox.textContent = (result.data && result.data.error) || (currentLang === 'es' ? 'No se pudo generar el folio.' : 'Could not generate reference.');
+        return;
+      }
+
+      var saved = { code: result.data.folio, expiresAt: result.data.expiresAt };
+      try { localStorage.setItem(FOLIO_KEY, JSON.stringify(saved)); } catch (e) {}
+
+      $('folioCode').textContent = saved.code;
+      $('folioBanner').classList.add('is-visible');
+      startCountdown(saved.expiresAt);
+
+      if (pendingPlan === 'free') {
+        closeModal('checkoutModal');
+        window.print();
+      } else {
+        alertBox.className = 'alert-pill is-ok';
+        alertBox.textContent = currentLang === 'es'
+          ? 'Folio ' + saved.code + ' registrado en D1. En la Fase 4 conectaremos el botón de pago único ($' + result.data.amountUsd + ' USD) con Stripe / PayPal.'
+          : 'Reference ' + saved.code + ' saved in D1. In Phase 4 we will connect the one-time payment ($' + result.data.amountUsd + ' USD) via Stripe / PayPal.';
+      }
+    })
+    .catch(function () {
+      btn.disabled = false;
+      alertBox.className = 'alert-pill is-err';
+      alertBox.textContent = currentLang === 'es' ? 'Error de conexión. Intenta de nuevo.' : 'Connection error. Please try again.';
+    });
+});
       $('btnLookupFolio').addEventListener('click', function () {
         $('folioSearchResult').className = 'alert-pill';
         $('folioSearchResult').textContent = '';
@@ -2237,36 +2321,60 @@ function calcAge(dobIso, refIso) {
       });
 
       $('folioSearchBtn').addEventListener('click', function () {
-        var query = $('folioSearchInput').value.trim().toUpperCase();
-        var resEl = $('folioSearchResult');
-        var actionsEl = $('folioModalActions');
-        actionsEl.style.display = 'none';
+  var query = $('folioSearchInput').value.trim().toUpperCase();
+  var resEl = $('folioSearchResult');
+  var actionsEl = $('folioModalActions');
+  actionsEl.style.display = 'none';
 
-        if (!query) {
-          resEl.className = 'alert-pill is-warn';
-          resEl.textContent = currentLang === 'es' ? 'Ingresa un número de folio.' : 'Please enter a reference code.';
-          return;
-        }
-        var saved = null;
-        try { saved = JSON.parse(localStorage.getItem(FOLIO_KEY) || 'null'); } catch (e) {}
-        if (saved && saved.code === query && saved.expiresAt > Date.now()) {
-          var hrsLeft = Math.ceil((saved.expiresAt - Date.now()) / 3600000);
-          resEl.className = 'alert-pill is-ok';
-          resEl.textContent = currentLang === 'es'
-            ? 'Folio ' + saved.code + ' activo en este navegador. Eliminación automática en aprox. ' + hrsLeft + ' h.'
-            : 'Reference ' + saved.code + ' active in this browser. Auto-deletion in approx. ' + hrsLeft + ' h.';
-          actionsEl.style.display = 'flex';
-          $('folioCode').textContent = saved.code;
-          $('folioBanner').classList.add('is-visible');
-          startCountdown(saved.expiresAt);
-        } else {
-          resEl.className = 'alert-pill is-info';
-          resEl.textContent = currentLang === 'es'
-            ? 'No se encontró "' + query + '" en este navegador. En la versión en línea se consultará directamente en el servidor.'
-            : '"' + query + '" was not found in this browser. Online it will be queried directly on the server.';
-        }
-      });
+  if (!query) {
+    resEl.className = 'alert-pill is-warn';
+    resEl.textContent = currentLang === 'es' ? 'Ingresa un número de folio.' : 'Please enter a reference code.';
+    return;
+  }
 
+  resEl.className = 'alert-pill is-info';
+  resEl.textContent = currentLang === 'es' ? 'Consultando...' : 'Checking...';
+
+  fetch('/api/folio/' + encodeURIComponent(query))
+    .then(function (res) {
+      return res.json().then(function (data) { return { ok: res.ok, data: data }; });
+    })
+    .then(function (result) {
+      if (!result.ok || !result.data.ok) {
+        resEl.className = 'alert-pill is-err';
+        resEl.textContent = (result.data && result.data.error) || (currentLang === 'es' ? 'Folio no encontrado.' : 'Reference not found.');
+        return;
+      }
+
+      var info = result.data;
+      if (info.status === 'deleted' || !info.active) {
+        resEl.className = 'alert-pill is-info';
+        resEl.textContent = currentLang === 'es'
+          ? 'Folio ' + info.folio + ' registrado (' + info.status + '), pero sus datos personales ya fueron eliminados.'
+          : 'Reference ' + info.folio + ' is logged (' + info.status + '), but its personal data has already been deleted.';
+        return;
+      }
+
+      var hrsLeft = Math.max(1, Math.ceil((info.expiresAt - Date.now()) / 3600000));
+      resEl.className = 'alert-pill is-ok';
+      resEl.textContent = currentLang === 'es'
+        ? 'Folio ' + info.folio + ' activo (plan ' + info.plan + '). Eliminación automática en aprox. ' + hrsLeft + ' h.'
+        : 'Reference ' + info.folio + ' active (plan ' + info.plan + '). Auto-deletion in approx. ' + hrsLeft + ' h.';
+
+      try {
+        localStorage.setItem(FOLIO_KEY, JSON.stringify({ code: info.folio, expiresAt: info.expiresAt }));
+      } catch (e) {}
+
+      $('folioCode').textContent = info.folio;
+      $('folioBanner').classList.add('is-visible');
+      startCountdown(info.expiresAt);
+      actionsEl.style.display = 'flex';
+    })
+    .catch(function () {
+      resEl.className = 'alert-pill is-err';
+      resEl.textContent = currentLang === 'es' ? 'Error al consultar el folio.' : 'Error checking reference.';
+    });
+});
       // Firma digital en Canvas
       var canvas = $('sigCanvas');
       var ctx = canvas.getContext('2d');
@@ -2340,6 +2448,7 @@ $('folioSearchInput').addEventListener('input', function () {
         }
       } catch (e) {}
       updatePreview();
+      loadAirportsFromApi();
     })();
   </script>
 </body>
