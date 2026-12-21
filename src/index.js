@@ -682,18 +682,27 @@ const path = isUnderBase
       });
 
       const aiData = await aiRes.json();
-      const text = aiData?.content?.[0]?.text?.trim() || '';
+      const text = Array.isArray(aiData?.content)
+        ? aiData.content
+            .filter(block => block && block.type === 'text' && typeof block.text === 'string')
+            .map(block => block.text.trim())
+            .filter(Boolean)
+            .join('\n\n')
+        : '';
+
       if (!aiRes.ok || !text) {
+        const debugMsg = aiData?.error?.message
+          || `HTTP ${aiRes.status} | ${JSON.stringify(aiData)}`;
         await logEvent(env, {
           folio: code,
           type: 'anthropic_error',
           level: 'error',
-          message: aiData?.error?.message || 'Error en llamada a Anthropic',
+          message: debugMsg.slice(0, 480),
           isTest: ledger.is_test
         });
         return jsonResponse({ ok: false, error: 'No se pudo generar la redacción en este momento.' }, 502);
       }
-
+      
       const newUses = ledger.ai_uses + 1;
       await env.DB.prepare(
         'UPDATE folios_ledger SET ai_uses = ? WHERE folio = ?'
