@@ -6,11 +6,11 @@
  <title>Mexico Invitation Letter Builder (Airport) | Rutas Viajantes</title>
 <meta name="description" content="Create a formal invitation letter for airport entry into Mexico (INM). Live preview, supporting documents checklist, digital signature, editable .docx, and English mirror copy." />
 <meta name="robots" content="index, follow" />
-<link rel="canonical" href="https://rutasviajantes.com/herramientas/carta-invitacion-mexico/en/" />
+<link rel="canonical" href="https://rutasviajantes.com/apps/carta-invitacion-mexico/en/" />
 
-<link rel="alternate" hreflang="es" href="https://rutasviajantes.com/herramientas/carta-invitacion-mexico/" />
-<link rel="alternate" hreflang="en" href="https://rutasviajantes.com/herramientas/carta-invitacion-mexico/en/" />
-<link rel="alternate" hreflang="x-default" href="https://rutasviajantes.com/herramientas/carta-invitacion-mexico/" />
+<link rel="alternate" hreflang="es" href="https://rutasviajantes.com/apps/carta-invitacion-mexico/" />
+<link rel="alternate" hreflang="en" href="https://rutasviajantes.com/apps/carta-invitacion-mexico/en/" />
+<link rel="alternate" hreflang="x-default" href="https://rutasviajantes.com/apps/carta-invitacion-mexico/" />
 
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="Rutas Viajantes" />
@@ -18,8 +18,8 @@
 <meta property="og:locale:alternate" content="es_MX" />
 <meta property="og:title" content="Mexico Invitation Letter Builder (Airport) | Rutas Viajantes" />
 <meta property="og:description" content="Draft a formal invitation letter for Mexico's INM airport screening. Free draft, clean letter ($5 USD), and AI-tailored full kit ($15 USD)." />
-<meta property="og:url" content="https://rutasviajantes.com/herramientas/carta-invitacion-mexico/en/" />
-<meta property="og:image" content="https://rutasviajantes.com/herramientas/carta-invitacion-mexico/logo.svg" />
+<meta property="og:url" content="https://rutasviajantes.com/apps/carta-invitacion-mexico/en/" />
+<meta property="og:image" content="https://rutasviajantes.com/apps/carta-invitacion-mexico/logo.svg" />
  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
   <!-- Datos estructurados JSON-LD -->
   <script type="application/ld+json">
@@ -1312,6 +1312,7 @@
     (function () {
       'use strict';
 
+      const API_BASE = '/apps/carta-invitacion-mexico/api';
       var STORAGE_KEY = 'rv_carta_mx_v1_draft';
       var FOLIO_KEY = 'rv_carta_mx_v1_folio';
       var currentLang = 'en';
@@ -1376,7 +1377,7 @@ function populateAirportsSelect(list) {
 }
 
 function loadAirportsFromApi() {
-  fetch('/api/aeropuertos')
+  fetch(API_BASE + '/aeropuertos')
     .then(function (res) { return res.ok ? res.json() : null; })
     .then(function (data) {
       if (data && data.ok && Array.isArray(data.airports) && data.airports.length) {
@@ -2161,7 +2162,7 @@ function calcAge(dobIso, refIso) {
     return;
   }
 
-  fetch('/api/folio/' + encodeURIComponent(code), { method: 'DELETE' })
+ fetch(API_BASE + '/folio/' + encodeURIComponent(code), { method: 'DELETE' })
     .finally(function () {
       clearAll();
     });
@@ -2264,7 +2265,7 @@ function calcAge(dobIso, refIso) {
 
   var turnstileInput = document.querySelector('[name="cf-turnstile-response"]');
     var turnstileToken = turnstileInput ? turnstileInput.value : '';
-  fetch('/api/folio', {
+  fetch(API_BASE + '/folio', {
 
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -2335,8 +2336,8 @@ function calcAge(dobIso, refIso) {
   resEl.className = 'alert-pill is-info';
   resEl.textContent = currentLang === 'es' ? 'Consultando...' : 'Checking...';
 
-  fetch('/api/folio/' + encodeURIComponent(query))
-    .then(function (res) {
+fetch(API_BASE + '/folio/' + encodeURIComponent(query))
+  .then(function (res) {
       return res.json().then(function (data) { return { ok: res.ok, data: data }; });
     })
     .then(function (result) {
