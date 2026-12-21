@@ -2457,8 +2457,9 @@ $('folioSearchInput').addEventListener('input', function () {
 
 
       // Inicio
+       loadDraft();
       setLang('es');
-      loadDraft();
+     
       try {
         var savedFolio = JSON.parse(localStorage.getItem(FOLIO_KEY) || 'null');
         if (savedFolio && savedFolio.expiresAt > Date.now()) {
