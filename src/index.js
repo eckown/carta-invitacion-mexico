@@ -197,11 +197,11 @@ function cleanPhone(val, maxLen = 22) {
 
 function escapeHtml(str) {
   return String(str || '')
-    .replace(/&/g, '&')
-    .replace(/</g, '<')
-    .replace(/>/g, '>')
-    .replace(/"/g, '"')
-    .replace(/'/g, ''');
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
 function isValidEmail(email) {
@@ -325,8 +325,7 @@ async function sendDifferentiatedEmails(env, url, { folio, plan, lang, isTest = 
   const editUrl = `${baseUrl}?folio=${encodeURIComponent(folio)}&accion=editar`;
   const deleteUrl = `${baseUrl}?folio=${encodeURIComponent(folio)}&accion=eliminar`;
   const cal = buildCalendarLinks(payload, lang, folio);
-  const fromEmail = env.EMAIL_FROM || 'Rutas Viajantes <hola@rutasviajantes.com>';
-  const isEn = lang === 'en';
+  const fromEmail = env.EMAIL_FROM || 'Rutas Viajantes <rutasviajantes@owenmarin.com>';  const isEn = lang === 'en';
   const isFullKit = plan === '15';
 
   const remindersHtml = (isFullKit && (cal.before48h || cal.departure))
