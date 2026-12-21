@@ -39,7 +39,66 @@ function generateFolio() {
   }
   return 'RV-' + code;
 }
+const DEFAULT_CONFIG = {
+  price_5_usd: 5,
+  price_15_usd: 15,
+  stage_mode: false,
+  usd_mxn_rate: 20.0,
+  iva_rate: 0.16,
+  resico_rate: 0.01,
+  max_edits: 5,
+  ai_max_redrafts: 2
+};
 
+async function getAppConfig(env) {
+  const cfg = { ...DEFAULT_CONFIG };
+  try {
+    const { results } = await env.DB.prepare('SELECT key, value FROM app_config').all();
+    for (const row of results || []) {
+      if (row.key === 'stage_mode') cfg.stage_mode = row.value === '1';
+      else if (row.key in cfg) {
+        const n = Number(row.value);
+        if (Number.isFinite(n)) cfg[row.key] = n;
+      }
+    }
+  } catch {
+    // Si falla lectura, usa valores por defecto sin tirar el Worker
+  }
+  return cfg;
+}
+
+function isAdminAuthorized(request, env) {
+  if (!env.ADMIN_SECRET) return false;
+  const auth = request.headers.get('Authorization') || '';
+  const bearer = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
+  const headerKey = (request.headers.get('X-Admin-Key') || '').trim();
+  const provided = bearer || headerKey;
+  if (!provided || provided.length !== env.ADMIN_SECRET.length) return false;
+  // Comparación en tiempo constante simple
+  let diff = 0;
+  for (let i = 0; i < provided.length; i++) {
+    diff |= provided.charCodeAt(i) ^ env.ADMIN_SECRET.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
+async function logEvent(env, { folio = null, type, level = 'info', message, isTest = 0 }) {
+  try {
+    await env.DB.prepare(
+      'INSERT INTO event_logs (folio, event_type, level, message, is_test, created_at) VALUES (?, ?, ?, ?, ?, ?)'
+    ).bind(folio, type, level, String(message).slice(0, 500), isTest ? 1 : 0, Date.now()).run();
+  } catch {
+    // No bloquear el flujo principal por un error de log
+  }
+}
+
+function normalizeIdentity(val) {
+  return String(val || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, '');
+}
 function cleanText(val, maxLen) {
   if (typeof val !== 'string') return '';
   return val.replace(/[<>`{}]/g, '').trim().slice(0, maxLen);
@@ -173,7 +232,9 @@ export default {
 
       const now = Date.now();
       const expiresAt = now + TTL_MS;
-      const amountUsd = ALLOWED_PLANS[plan];
+      const cfg = await getAppConfig(env);
+      const amountUsd = plan === '5' ? cfg.price_5_usd : (plan === '15' ? cfg.price_15_usd : 0);
+      const isTest = isAdminAuthorized(request, env) && body.isTest === true ? 1 : 0;
 
       // Inserta en ambas tablas con reintento automático si hubiera colisión de folio
       for (let attempt = 0; attempt < 5; attempt++) {
@@ -181,8 +242,8 @@ export default {
         try {
           await env.DB.batch([
             env.DB.prepare(
-              'INSERT INTO folios_ledger (folio, plan, amount_usd, provider, payment_status, lang, airport_iata, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
-            ).bind(folio, plan, amountUsd, 'none', 'draft', lang, airportIata, now),
+          'INSERT INTO folios_ledger (folio, plan, amount_usd, provider, payment_status, lang, airport_iata, is_test, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+            ).bind(folio, plan, amountUsd, 'none', 'draft', lang, airportIata, isTest, now),
             env.DB.prepare(
               'INSERT INTO drafts_temp (folio, payload_json, host_email, guest_email, expires_at, created_at) VALUES (?, ?, ?, ?, ?, ?)'
             ).bind(folio, JSON.stringify(sanitized), hostEmail, guestEmail || null, expiresAt, now)
@@ -240,7 +301,109 @@ export default {
 
       return jsonResponse({ ok: true, deleted: true, folio: code });
     }
+    // 4A. Configuración pública vigente (precios dinámicos y bandera stage)
+    if (path === '/api/config' && request.method === 'GET') {
+      const cfg = await getAppConfig(env);
+      return jsonResponse({
+        ok: true,
+        prices: {
+          free: 0,
+          '5': cfg.price_5_usd,
+          '15': cfg.price_15_usd
+        },
+        stageMode: cfg.stage_mode
+      });
+    }
 
+    // 4B. STAGE: Simular pago aprobado (is_test = 1, sin cobrar en Stripe)
+    if (path === '/api/stage/simulate-payment' && request.method === 'POST') {
+      if (!isAdminAuthorized(request, env)) {
+        return jsonResponse({ ok: false, error: 'No autorizado.' }, 401);
+      }
+      let body;
+      try {
+        body = await request.json();
+      } catch {
+        return jsonResponse({ ok: false, error: 'JSON inválido.' }, 400);
+      }
+
+      const code = String(body.folio || '').trim().toUpperCase();
+      if (!isValidFolioCode(code)) {
+        return jsonResponse({ ok: false, error: 'Formato de folio inválido.' }, 400);
+      }
+
+      const ledger = await env.DB.prepare(
+        'SELECT folio, plan, amount_usd FROM folios_ledger WHERE folio = ?'
+      ).bind(code).first();
+      if (!ledger) {
+        return jsonResponse({ ok: false, error: 'Folio no encontrado.' }, 404);
+      }
+      if (ledger.plan === 'free') {
+        return jsonResponse({ ok: false, error: 'El folio es gratuito; crea un folio de plan 5 o 15 para simular pago.' }, 400);
+      }
+
+      const draft = await env.DB.prepare(
+        'SELECT payload_json, expires_at FROM drafts_temp WHERE folio = ?'
+      ).bind(code).first();
+      if (!draft || draft.expires_at <= Date.now()) {
+        return jsonResponse({ ok: false, error: 'El borrador ya expiró o fue eliminado.' }, 410);
+      }
+
+      const payload = JSON.parse(draft.payload_json || '{}');
+      const now = Date.now();
+      const fakeTx = 'stage_' + now;
+      const cfg = await getAppConfig(env);
+
+      await env.DB.prepare(
+        `UPDATE folios_ledger
+         SET provider = 'stage',
+             provider_tx_id = ?,
+             payment_status = 'paid',
+             paid_at = ?,
+             currency_rate_mxn = ?,
+             is_test = 1,
+             identity_lock_name = ?,
+             identity_lock_pass = ?
+         WHERE folio = ?`
+      ).bind(
+        fakeTx,
+        now,
+        cfg.usd_mxn_rate,
+        normalizeIdentity(payload.guestName),
+        normalizeIdentity(payload.guestPassport),
+        code
+      ).run();
+
+      await logEvent(env, {
+        folio: code,
+        type: 'stage_payment',
+        level: 'info',
+        message: `Pago simulado en stage (${ledger.plan} USD: ${ledger.amount_usd})`,
+        isTest: 1
+      });
+
+      return jsonResponse({
+        ok: true,
+        folio: code,
+        plan: ledger.plan,
+        status: 'paid',
+        isTest: true,
+        providerTxId: fakeTx
+      });
+    }
+
+    // 4C. STAGE: Limpiar registros de prueba (no toca ventas reales)
+    if (path === '/api/stage/cleanup' && request.method === 'DELETE') {
+      if (!isAdminAuthorized(request, env)) {
+        return jsonResponse({ ok: false, error: 'No autorizado.' }, 401);
+      }
+      await env.DB.batch([
+        env.DB.prepare('DELETE FROM drafts_temp WHERE folio IN (SELECT folio FROM folios_ledger WHERE is_test = 1)'),
+        env.DB.prepare('DELETE FROM event_logs WHERE is_test = 1'),
+        env.DB.prepare('DELETE FROM folios_ledger WHERE is_test = 1')
+      ]);
+      return jsonResponse({ ok: true, cleaned: true });
+    }
     // 5. Servir archivos estáticos desde public/ con cabeceras de seguridad
     const assetRes = await env.ASSETS.fetch(request);
     const headers = new Headers(assetRes.headers);
