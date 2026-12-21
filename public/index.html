@@ -39,12 +39,12 @@
         "url": "https://rutasviajantes.com/",
         "logo": {
           "@type": "ImageObject",
-          "url": "https://rutasviajantes.com/herramientas/carta-invitacion-mexico/logo.svg"
+          "url": "https://rutasviajantes.com/apps/carta-invitacion-mexico/logo.svg"
         }
       },
       {
         "@type": "BreadcrumbList",
-        "@id": "https://rutasviajantes.com/herramientas/carta-invitacion-mexico/#breadcrumb",
+        "@id": "https://rutasviajantes.com/apps/carta-invitacion-mexico/#breadcrumb",
         "itemListElement": [
           {
             "@type": "ListItem",
@@ -56,21 +56,21 @@
             "@type": "ListItem",
             "position": 2,
             "name": "Herramientas",
-            "item": "https://rutasviajantes.com/herramientas/"
+            "item": "https://rutasviajantes.com/apps/"
           },
           {
             "@type": "ListItem",
             "position": 3,
             "name": "Carta de Invitación a México (Aeropuerto)",
-            "item": "https://rutasviajantes.com/herramientas/carta-invitacion-mexico/"
+            "item": "https://rutasviajantes.com/apps/carta-invitacion-mexico/"
           }
         ]
       },
       {
         "@type": "WebApplication",
-        "@id": "https://rutasviajantes.com/herramientas/carta-invitacion-mexico/#webapp",
+        "@id": "https://rutasviajantes.com/apps/carta-invitacion-mexico/#webapp",
         "name": "Carta de Invitación a México (Aeropuerto)",
-        "url": "https://rutasviajantes.com/herramientas/carta-invitacion-mexico/",
+        "url": "https://rutasviajantes.com/apps/carta-invitacion-mexico/",
         "applicationCategory": "TravelApplication",
         "operatingSystem": "All",
         "inLanguage": ["es", "en"],
@@ -105,7 +105,7 @@
       },
       {
         "@type": "FAQPage",
-        "@id": "https://rutasviajantes.com/herramientas/carta-invitacion-mexico/#faq",
+        "@id": "https://rutasviajantes.com/apps/carta-invitacion-mexico/#faq",
         "mainEntity": [
           {
             "@type": "Question",
@@ -794,6 +794,28 @@
       .letter-placeholder { background: none; color: inherit; padding: 0; }
       .watermark span { color: rgba(0, 127, 95, 0.16) !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     }
+   
+.letter-sheet.is-paid .watermark { display: none !important; }
+.ai-box {
+  display: none;
+  margin-top: 12px;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+.ai-box.is-visible { display: block; }
+.ai-box textarea {
+  width: 100%;
+  min-height: 64px;
+  border: 1px solid #a7f3d0;
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-family: inherit;
+  font-size: 0.84rem;
+  margin: 6px 0 8px;
+  resize: vertical;
+}
   </style>
 </head>
 <body>
@@ -859,11 +881,11 @@
           </button>
           <button type="button" class="plan-tab-btn" data-plan-tab="5" aria-expanded="false">
             <span data-i18n="tab5">Carta Lista</span>
-            <span class="tab-price">$5 USD</span>
+            <span class="tab-price" id="tabPrice5">$5 USD</span>
           </button>
           <button type="button" class="plan-tab-btn" data-plan-tab="15" aria-expanded="false">
             <span data-i18n="tab15">Kit Completo IA</span>
-            <span class="tab-price">$15 USD</span>
+            <span class="tab-price" id="tabPrice15">$15 USD</span>
           </button>
         </div>
       </div>
@@ -1089,7 +1111,21 @@
         <div class="watermark" aria-hidden="true">
           <span>BORRADOR GRATUITO<br />RUTASVIAJANTES.COM</span>
         </div>
-
+<div class="ai-box" id="aiPanel">
+  <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+    <strong style="font-size:0.88rem; color:var(--rv-dark);">Redacción asistida con IA (Plan Completo)</strong>
+    <span id="aiUsesBadge" style="font-size:0.76rem; font-weight:700; color:var(--rv-primary);"></span>
+  </div>
+  <p style="margin:4px 0 6px; font-size:0.79rem; color:var(--rv-secondary);">
+    Opcional: añade un detalle breve sobre el viaje para ajustar el tono de los párrafos principales.
+  </p>
+  <textarea id="aiExtraContext" maxlength="600" placeholder="Ej.: Viaje para celebrar aniversario y conocer Oaxaca y CDMX."></textarea>
+  <div style="display:flex; gap:8px; flex-wrap:wrap;">
+    <button type="button" class="btn btn-primary btn-sm" id="btnAiRedraft">Generar redacción con IA</button>
+    <button type="button" class="btn btn-sm" id="btnAiRevert" style="display:none;">Volver a plantilla base</button>
+  </div>
+  <div id="aiAlert" class="alert-pill" role="status"></div>
+</div>
         <div class="letter-content">
           <div class="letter-date" id="pvDate"></div>
 
@@ -1099,7 +1135,7 @@
             Presente.
           </div>
 
-          <div class="letter-body">
+          <div class="letter-body" id="letterBodyBase">
             <p>
               Por medio de la presente, yo, <strong id="pvHostName"></strong>, de nacionalidad
               <span id="pvHostNat"></span>, identificándome con <span id="pvHostIdType"></span>
@@ -1138,6 +1174,8 @@
               información adicional que sea requerida en el filtro migratorio.
             </p>
           </div>
+
+          <div class="letter-body" id="letterBodyAi" style="display:none;"></div>
 
           <div class="letter-sig">
             <p style="margin:0 0 8px;">Atentamente,</p>
@@ -1324,7 +1362,44 @@
       var activePlanTab = null;
       var pendingPlan = 'free';
       var ttlTimer = null;
+      var dynamicPrices = { free: 0, '5': 5, '15': 15 };
+      var activePaidPlan = null;
 
+      function fmtPrice(planKey) {
+        return '$' + dynamicPrices[planKey] + ' USD';
+      }
+
+      function applyDynamicPrices() {
+        var p5 = fmtPrice('5');
+        var p15 = fmtPrice('15');
+        if ($('tabPrice5')) $('tabPrice5').textContent = p5;
+        if ($('tabPrice15')) $('tabPrice15').textContent = p15;
+        if ($('btnOpenSample')) $('btnOpenSample').textContent = 'Ver muestra de lo que incluye (' + p15 + ')';
+        if ($('sampleBuyBtn')) $('sampleBuyBtn').textContent = 'Elegir Kit Completo (' + p15 + ')';
+
+        planContent.es['5'].title = 'Carta Lista — ' + p5 + ' (pago único global)';
+        planContent.es['5'].cta = 'Elegir Carta Lista (' + p5 + ')';
+        planContent.es['15'].title = 'Kit Completo Adaptado — ' + p15 + ' (pago único global)';
+        planContent.es['15'].cta = 'Elegir Kit Completo (' + p15 + ')';
+        planContent.es['15'].items[0] = 'Todo lo del plan de ' + p5 + ' (PDF limpio + .docx + firma + guía legal y FAQ)';
+
+        if (activePlanTab) renderPlanDrawer();
+      }
+
+      function loadConfigFromApi() {
+        fetch(API_BASE + '/config')
+          .then(function (res) { return res.ok ? res.json() : null; })
+          .then(function (data) {
+            if (data && data.ok && data.prices) {
+              if (typeof data.prices['5'] === 'number') dynamicPrices['5'] = data.prices['5'];
+              if (typeof data.prices['15'] === 'number') dynamicPrices['15'] = data.prices['15'];
+              applyDynamicPrices();
+            }
+          })
+          .catch(function () {});
+      }
+
+      
       /* Auto-ocultar cabecera en móvil al hacer scroll hacia abajo */
       var appHeader = document.getElementById('appHeader');
       var lastScrollY = window.scrollY || 0;
@@ -2084,7 +2159,6 @@ function calcAge(dobIso, refIso) {
               if ($(cid)) $(cid).checked = !!data.checks[cid];
             });
           }
-      setLang(location.pathname.indexOf('/en/') !== -1 ? 'en' : 'es');
         } catch (e) {}
       }
 
@@ -2214,17 +2288,13 @@ function calcAge(dobIso, refIso) {
             : 'Enter your email to generate your reference code (no real email is sent in this local phase).';
           $('checkoutConfirmBtn').textContent = currentLang === 'es' ? 'Generar folio y descargar PDF' : 'Generate reference & download PDF';
         } else if (plan === '5') {
-          $('checkoutModalTitle').textContent = currentLang === 'es' ? 'Carta Lista — $5 USD (pago único global)' : 'Clean Letter — $5 USD (global one-time)';
-          $('checkoutPlanSummary').textContent = currentLang === 'es'
-            ? 'Recibirás PDF limpio sin marca de agua, editable (.docx), firma digital, fundamentos legales y guía FAQ en ambos correos. Tu banco o PayPal convierte a tu moneda local.'
-            : 'Both emails will receive the clean PDF, editable (.docx), signature, legal basis document, and FAQ guide. Your bank or PayPal converts to your local currency.';
-          $('checkoutConfirmBtn').textContent = currentLang === 'es' ? 'Continuar al pago ($5 USD)' : 'Continue to payment ($5 USD)';
+          $('checkoutModalTitle').textContent = 'Carta Lista — ' + fmtPrice('5') + ' (pago único global)';
+          $('checkoutPlanSummary').textContent = 'Recibirás PDF limpio sin marca de agua, editable (.docx), firma digital, fundamentos legales y guía FAQ en ambos correos. Tu banco o PayPal convierte a tu moneda local.';
+          $('checkoutConfirmBtn').textContent = 'Continuar al pago (' + fmtPrice('5') + ')';
         } else {
-          $('checkoutModalTitle').textContent = currentLang === 'es' ? 'Kit Completo Adaptado — $15 USD (pago único global)' : 'Full Tailored Kit — $15 USD (global one-time)';
-          $('checkoutPlanSummary').textContent = currentLang === 'es'
-            ? 'Incluye redacción adaptada con IA según tu vínculo, copia espejo ES/EN, .docx, guía legal/FAQ y edición inteligente por 72 h. Tu banco o PayPal convierte a tu moneda local.'
-            : 'Includes AI-tailored wording, ES/EN mirror copy, .docx, legal/FAQ guide, and 72 h smart editing. Your bank or PayPal converts to your local currency.';
-          $('checkoutConfirmBtn').textContent = currentLang === 'es' ? 'Continuar al pago ($15 USD)' : 'Continue to payment ($15 USD)';
+          $('checkoutModalTitle').textContent = 'Kit Completo Adaptado — ' + fmtPrice('15') + ' (pago único global)';
+          $('checkoutPlanSummary').textContent = 'Incluye redacción adaptada con IA según tu vínculo, copia espejo ES/EN, .docx, guía legal/FAQ y edición inteligente por 72 h. Tu banco o PayPal convierte a tu moneda local.';
+          $('checkoutConfirmBtn').textContent = 'Continuar al pago (' + fmtPrice('15') + ')';
         }
         openModal('checkoutModal');
       }
@@ -2243,11 +2313,38 @@ function calcAge(dobIso, refIso) {
     alertBox.textContent = currentLang === 'es' ? 'Ingresa un correo válido para el anfitrión.' : 'Enter a valid host email address.';
     return;
   }
-  if (pendingPlan !== 'free' && !emailRe.test(gEmail)) {
-    alertBox.className = 'alert-pill is-err';
-    alertBox.textContent = currentLang === 'es' ? 'En los planes de pago, ingresa también un correo válido para el invitado.' : 'For paid plans, please also enter a valid guest email.';
-    return;
-  }
+  if (pendingPlan === 'free') {
+        closeModal('checkoutModal');
+        window.print();
+        return;
+      }
+
+      alertBox.className = 'alert-pill is-info';
+      alertBox.textContent = 'Redirigiendo a pago seguro con Stripe...';
+      btn.disabled = true;
+
+      fetch(API_BASE + '/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ folio: saved.code })
+      })
+        .then(function (r) {
+          return r.json().then(function (d) { return { ok: r.ok, data: d }; });
+        })
+        .then(function (payRes) {
+          if (!payRes.ok || !payRes.data.ok || !payRes.data.checkoutUrl) {
+            btn.disabled = false;
+            alertBox.className = 'alert-pill is-err';
+            alertBox.textContent = (payRes.data && payRes.data.error) || 'No se pudo iniciar el pago con Stripe.';
+            return;
+          }
+          window.location.href = payRes.data.checkoutUrl;
+        })
+        .catch(function () {
+          btn.disabled = false;
+          alertBox.className = 'alert-pill is-err';
+          alertBox.textContent = 'Error al conectar con la pasarela de pago.';
+        });
   if (gEmail && !emailRe.test(gEmail)) {
     alertBox.className = 'alert-pill is-err';
     alertBox.textContent = currentLang === 'es' ? 'El correo del invitado no tiene un formato válido.' : 'The guest email format is invalid.';
@@ -2455,6 +2552,109 @@ $('folioSearchInput').addEventListener('input', function () {
         c.addEventListener('change', saveDraft);
       });
 
+      function activatePaidMode(info) {
+        activePaidPlan = info.plan;
+        $('letterSheet').classList.add('is-paid');
+        if (info.plan === '15') {
+          $('aiPanel').classList.add('is-visible');
+        }
+      }
+
+      function checkPaymentReturn() {
+        var params = new URLSearchParams(window.location.search);
+        var fCode = (params.get('folio') || '').trim().toUpperCase();
+        var pago = params.get('pago');
+        if (!fCode || !/^RV-[A-Z2-9]{6,10}$/.test(fCode)) return;
+
+        fetch(API_BASE + '/folio/' + encodeURIComponent(fCode))
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (data) {
+            if (!data || !data.ok) return;
+            if (data.active && data.expiresAt) {
+              try {
+                localStorage.setItem(FOLIO_KEY, JSON.stringify({ code: data.folio, expiresAt: data.expiresAt }));
+              } catch (e) {}
+              $('folioCode').textContent = data.folio;
+              $('folioBanner').classList.add('is-visible');
+              startCountdown(data.expiresAt);
+            }
+            if (data.status === 'paid') {
+              activatePaidMode(data);
+              if (pago === 'ok') {
+                alert('Pago confirmado para el folio ' + data.folio + '. Tu carta ya está libre de marca de agua.');
+              }
+            } else if (pago === 'cancelado') {
+              alert('El pago del folio ' + data.folio + ' fue cancelado. Puedes retomarlo cuando gustes.');
+            }
+          })
+          .catch(function () {});
+      }
+
+      if ($('btnAiRedraft')) {
+        $('btnAiRedraft').addEventListener('click', function () {
+          var code = ($('folioCode').textContent || '').trim().toUpperCase();
+          var aiAlert = $('aiAlert');
+          var btn = $('btnAiRedraft');
+
+          if (!/^RV-[A-Z2-9]{6,10}$/.test(code)) {
+            aiAlert.className = 'alert-pill is-err';
+            aiAlert.textContent = 'Necesitas un folio activo del plan completo.';
+            return;
+          }
+
+          btn.disabled = true;
+          aiAlert.className = 'alert-pill is-info';
+          aiAlert.textContent = 'Generando redacción personalizada...';
+
+          fetch(API_BASE + '/ai/redraft', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              folio: code,
+              lang: 'es',
+              extraContext: $('aiExtraContext').value.trim()
+            })
+          })
+            .then(function (r) {
+              return r.json().then(function (d) { return { ok: r.ok, data: d }; });
+            })
+            .then(function (res) {
+              btn.disabled = false;
+              if (!res.ok || !res.data.ok) {
+                aiAlert.className = 'alert-pill is-err';
+                aiAlert.textContent = (res.data && res.data.error) || 'No se pudo generar la redacción.';
+                return;
+              }
+
+              var aiBody = $('letterBodyAi');
+              aiBody.innerHTML = '';
+              res.data.text.split(/\n{2,}/).forEach(function (para) {
+                var p = document.createElement('p');
+                p.textContent = para.trim();
+                if (p.textContent) aiBody.appendChild(p);
+              });
+              $('letterBodyBase').style.display = 'none';
+              aiBody.style.display = 'block';
+              $('btnAiRevert').style.display = '';
+              $('aiUsesBadge').textContent = 'Usos restantes: ' + res.data.usesLeft;
+              aiAlert.className = 'alert-pill is-ok';
+              aiAlert.textContent = 'Redacción aplicada a la vista previa.';
+            })
+            .catch(function () {
+              btn.disabled = false;
+              aiAlert.className = 'alert-pill is-err';
+              aiAlert.textContent = 'Error de conexión al generar la redacción.';
+            });
+        });
+      }
+
+      if ($('btnAiRevert')) {
+        $('btnAiRevert').addEventListener('click', function () {
+          $('letterBodyAi').style.display = 'none';
+          $('letterBodyBase').style.display = 'block';
+          $('btnAiRevert').style.display = 'none';
+        });
+      }
 
       // Inicio
        loadDraft();
@@ -2470,6 +2670,8 @@ $('folioSearchInput').addEventListener('input', function () {
       } catch (e) {}
       updatePreview();
       loadAirportsFromApi();
+      loadConfigFromApi();
+      checkPaymentReturn();
     })();
   </script>
 </body>
