@@ -675,7 +675,7 @@ const path = isUnderBase
         },
         body: JSON.stringify({
           model: 'claude-sonnet-5-5',
-          max_tokens: 5000,
+          max_tokens: 1200,
           system: systemPrompt,
           messages: [{ role: 'user', content: `<facts>${facts}</facts>` }]
         })
