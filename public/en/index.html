@@ -809,7 +809,7 @@
       <div class="header-actions">
         <div class="lang-toggle" role="group" data-i18n-aria="ariaLangToggle" aria-label="Idioma de la interfaz">
           <button id="langEs" type="button">ES</button>
-<button id="langEn" type="button" class="active">EN</button>
+<button id="langEn" type="button" class="is-active">EN</button>
         </div>
         <button type="button" class="btn" id="btnLookupFolio" data-i18n="btnLookupFolio">Consultar folio</button>
         <button type="button" class="btn" id="btnExample" data-i18n="btnExample">Cargar ejemplo</button>
@@ -1827,9 +1827,11 @@ function loadAirportsFromApi() {
       });
 
       function setLang(lang) {
-        currentLang = lang;
-        document.documentElement.lang = lang;
-        document.title = i18n[lang].pageTitle;
+  currentLang = lang;
+  document.documentElement.lang = lang;
+  document.title = i18n[lang].pageTitle;
+  $('langEs').classList.toggle('is-active', lang === 'es');
+  $('langEn').classList.toggle('is-active', lang === 'en');
       $('langEs').addEventListener('click', function () {
   saveDraft();
   if (location.pathname.indexOf('/en/') !== -1) {
