@@ -1,0 +1,20 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "rutas-viajantes",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "rv_carta_mx",
+      "database_id": "c0c72eda-644f-4f1f-8b12-072a192ad60e"
+    }
+  ],
+  "triggers": {
+    "crons": ["0 * * * *"]
+  }
+}
