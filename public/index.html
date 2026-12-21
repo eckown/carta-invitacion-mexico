@@ -974,8 +974,7 @@
   <style id="dynamicPageStyle">@page { size: letter; margin: 12mm; }</style>
 </head>
 <body>
-
-  <header class="app-header" id="appHeader">
+<header class="app-header" id="appHeader">
     <div class="container header-inner">
       <div class="brand-group">
         <a href="https://rutasviajantes.com/" class="brand-logo-link" title="Rutas Viajantes">
@@ -1032,7 +1031,7 @@
       <div class="plans-bar">
         <div>
           <span class="plans-bar-label" id="plansHeading">Ver planes y entregables en PDF (pago único global en USD)</span>
-          <span class="plans-bar-sub">Toca un plan para ver qué incluye. Entregamos únicamente archivos PDF listos para imprimir o llevar en el celular; sin editables en Docs.</span>
+          <span class="plans-bar-sub">Toca un plan para ver qué incluye. Entregamos únicamente archivos PDF listos para imprimir o llevar en el celular; sin editables en Word/Docs.</span>
         </div>
         <div class="plan-tabs" role="tablist" aria-label="Planes disponibles">
           <button type="button" class="plan-tab-btn" data-plan-tab="free" aria-expanded="false">
@@ -1420,11 +1419,11 @@
         </div>
       </div>
 
-      <!-- SLIDE 3: Flight Summary Pocket Card (SIEMPRE CLARA, descargable solo en $15) -->
+      <!-- SLIDE 3: Flight Summary Pocket Card (vista previa parcial con bloqueo; completa y descargable solo en $15) -->
       <div class="carousel-slide" data-slide="pocket" id="slidePocket">
         <div class="pocket-sheet">
           <div class="pocket-ribbon" id="pocketRibbon">
-            <span><strong>Vista previa incluida en el Kit de $15 USD</strong> — no descargable en $0 ni $5 USD.</span>
+            <span><strong>Vista previa parcial (Kit de $15 USD)</strong> — desbloqueo completo y descarga solo en $15 USD.</span>
             <button type="button" class="btn btn-primary btn-sm" id="btnBuyPocket15">Obtener Kit $15 USD</button>
           </div>
 
@@ -1483,10 +1482,10 @@
               Consejo: Guarda este PDF sin conexión en tu celular para que tus respuestas coincidan con tu carta firmada en el filtro del INM.
             </div>
             <div class="pocket-blur-gate" id="pocketBlurGate">
-  <h4>Tarjeta de bolsillo protegida</h4>
-  <p>Desbloquea el resto de tus datos clave y la descarga en PDF lista para tu celular en el Kit Completo de $15 USD.</p>
-  <button type="button" class="btn btn-primary btn-sm" id="btnUnlockPocketGate">Desbloquear ($15 USD)</button>
-</div>
+              <h4>Tarjeta de bolsillo protegida</h4>
+              <p>Desbloquea el resto de tus datos clave y la descarga en PDF lista para tu celular en el Kit Completo de $15 USD.</p>
+              <button type="button" class="btn btn-primary btn-sm" id="btnUnlockPocketGate">Desbloquear ($15 USD)</button>
+            </div>
           </div>
         </div>
       </div>
@@ -1508,9 +1507,9 @@
           <summary>¿Qué recibo en cada plan (Gratis, $5 USD y $15 USD)?</summary>
           <div class="faq-body">
             <ul>
-              <li><strong>Gratis:</strong> vista previa en carrusel de 3 vistas (incluyendo la tarjeta de bolsillo <em>Flight Summary</em> clara para evaluarla sin descarga), validaciones, checklist interactivo, PDF con marca de agua, confirmación básica y eliminación manual inmediata.</li>
+              <li><strong>Gratis:</strong> vista previa en carrusel de 3 vistas (incluyendo vista previa parcial de la tarjeta de bolsillo <em>Flight Summary</em>), validaciones, checklist interactivo, PDF con marca de agua, confirmación básica y eliminación manual inmediata.</li>
               <li><strong>$5 USD (pago único):</strong> carta limpia en PDF sin marca de agua, selector de tamaño de papel (<strong>Letter o A4</strong>), firma digital del anfitrión, documento de fundamentos legales (INM), <strong>resumen corto en inglés</strong>, correos diferenciados y eliminación manual inmediata.</li>
-              <li><strong>$15 USD (pago único):</strong> todo lo del plan de $5 USD, más <strong>copia espejo completa en inglés</strong> en PDF, <strong>tarjeta de bolsillo <em>Flight Summary</em> descargable en PDF</strong>, guía breve de preguntas frecuentes migratorias (INM), doble recordatorio en Google Calendar (<strong>48 h antes + salida</strong>) y edición de folio por 72 horas (máximo 5 ediciones) bloqueando únicamente el nombre completo del invitado.</li>
+              <li><strong>$15 USD (pago único):</strong> todo lo del plan de $5 USD, más <strong>copia espejo completa en inglés</strong> en PDF, <strong>tarjeta de bolsillo <em>Flight Summary</em> completa y descargable en PDF</strong>, guía breve de preguntas frecuentes migratorias (INM), doble recordatorio en Google Calendar (<strong>48 h antes + salida</strong>) y edición de folio por 72 horas (máximo 5 ediciones) bloqueando únicamente el nombre completo del invitado.</li>
             </ul>
           </div>
         </details>
@@ -1518,7 +1517,7 @@
         <details class="faq-item">
           <summary>¿Para qué sirve la tarjeta de bolsillo Flight Summary?</summary>
           <div class="faq-body">
-            Es una hoja compacta en PDF diseñada para la pantalla de tu celular o para imprimir. Reúne los datos clave de tu carta (anfitrión, teléfono en México, domicilio, fechas, pasaporte y vínculo) para responder con calma y sin contradicciones en el filtro del INM. Puedes verla claramente desde el plan gratis; su descarga en PDF está incluida en el Kit Completo de $15 USD.
+            Es una hoja compacta en PDF diseñada para la pantalla de tu celular o para imprimir. Reúne los datos clave de tu carta (anfitrión, teléfono en México, domicilio, fechas, pasaporte y vínculo) para responder con calma y sin contradicciones en el filtro del INM. Puedes ver una vista previa parcial desde el plan gratis; el desbloqueo completo de tus datos y su descarga en PDF están incluidos en el Kit Completo de $15 USD.
           </div>
         </details>
 
@@ -1544,7 +1543,7 @@
         <details class="faq-item">
           <summary>¿Qué campos puedo modificar con «Editar folio» durante 72 horas?</summary>
           <div class="faq-body">
-            Durante las primeras 72 horas en el plan de $15 USD (tope de <strong>5 ediciones</strong>) puedes actualizar <strong>fechas de llegada/salida, residencia o domicilio, motivo del viaje, quién cubre los gastos, teléfono, ocupación, ciudad de expedición, aeropuerto, vínculo, tamaño de papel (Letter/A4) e incluso errores de dedo en el pasaporte</strong>. Por seguridad, el <strong>nombre completo de la persona invitada</strong> permanece bloqueado y no se puede cambiar.
+            Durante las primeras 72 horas en el plan de $15 USD (tope de <strong>5 ediciones</strong>) puedes actualizar <strong>fechas de llegada/salida, residencia o domicilio, motivo del viaje, quién cubre los gastos, teléfono, ocupación, ciudad de expedición, vínculo, tamaño de papel (Letter/A4) e incluso errores de dedo en el pasaporte</strong>. Por seguridad, el <strong>nombre completo de la persona invitada</strong> permanece bloqueado y no se puede cambiar.
           </div>
         </details>
 
@@ -1620,7 +1619,6 @@
   </div>
 
   <!-- MODAL 2: Muestra del Kit de $15 USD -->
-  <div class="modal-card-wrapper"></div>
   <div class="modal-backdrop" id="sampleModal" role="dialog" aria-modal="true" aria-labelledby="sampleModalTitle">
     <div class="modal-card is-wide">
       <div class="modal-head">
@@ -1636,7 +1634,7 @@
 
       <div class="sample-box">
         <h4>2. Tarjeta de bolsillo Flight Summary (PDF)</h4>
-        <p style="margin:0;">Puedes revisarla en vivo en el <strong>Slide 3 (Pocket Card)</strong> del carrusel — optimizada para la pantalla de tu celular y acceso sin conexión.</p>
+        <p style="margin:0;">Puedes ver una vista previa parcial en vivo en el <strong>Slide 3 (Pocket Card)</strong> del carrusel; la versión completa en PDF está optimizada para la pantalla de tu celular y acceso sin conexión.</p>
       </div>
 
       <div class="sample-box">
@@ -1671,7 +1669,7 @@
         <h3 id="folioModalTitle">Consultar folio de descarga</h3>
         <button type="button" class="modal-close" data-close-modal="folioModal" aria-label="Cerrar">×</button>
       </div>
-      <p style="margin:0; font-size:0.84rem; color:var(--rv-secondary);">Ingresa el folio incluido en tus correos. Desde aquí puedes editar los datos permitidos (plan $15) o eliminar definitivamente tu información.</p>
+      <p style="margin:0; font-size:0.84rem; color:var(--rv-secondary);">Ingresa el folio incluido en tus correos. Desde aquí puedes editar los datos permitidos (plan $15 USD) o eliminar definitivamente tu información.</p>
       <div class="modal-row">
         <input type="text" id="folioSearchInput" maxlength="12" placeholder="Ej.: RV-A1B2C3" />
         <button type="button" class="btn btn-primary" id="folioSearchBtn">Buscar</button>
@@ -1692,7 +1690,7 @@
         <button type="button" class="modal-close" data-close-modal="editFolioModal" aria-label="Cerrar">×</button>
       </div>
       <div class="info-callout">
-        Puedes actualizar fechas, residencia/domicilio, motivo, gastos, teléfono, ocupación, aeropuerto, ciudad, vínculo, tamaño de papel e incluso corregir errores de dedo en el pasaporte. <strong>El nombre completo del invitado está bloqueado</strong> y no puede cambiarse.
+        Puedes actualizar fechas, residencia/domicilio, motivo, gastos, teléfono, ocupación, ciudad, vínculo, tamaño de papel e incluso corregir errores de dedo en el pasaporte. <strong>El nombre completo del invitado está bloqueado</strong> y no puede cambiarse.
       </div>
 
       <div class="grid-2">
@@ -1784,7 +1782,7 @@
     </div>
   </div>
 
-  <script>
+ <script>
     (function () {
       'use strict';
 
@@ -1797,6 +1795,8 @@
       var ttlTimer = null;
       var dynamicPrices = { free: 0, '5': 5, '15': 15 };
       var activePaidPlan = null; // null | '5' | '15'
+      var currentDownloadUrls = null;
+      var currentEditsLeft = null;
       var slides = ['es', 'en', 'pocket'];
       var currentSlideIndex = 0;
 
@@ -1804,6 +1804,49 @@
 
       function fmtPrice(planKey) {
         return '$' + dynamicPrices[planKey] + ' USD';
+      }
+
+      function getSavedFolioObj() {
+        try { return JSON.parse(localStorage.getItem(FOLIO_KEY) || 'null'); } catch (e) { return null; }
+      }
+
+      function saveFolioObj(obj) {
+        try { localStorage.setItem(FOLIO_KEY, JSON.stringify(obj)); } catch (e) {}
+      }
+
+      function getStoredTokenFor(code) {
+        var saved = getSavedFolioObj();
+        if (saved && saved.code === code && saved.token) return saved.token;
+        return '';
+      }
+
+      /* Render de botones de descarga directa desde el Worker */
+      function buildDownloadLinksInto(containerEl, urls, plan) {
+        if (!containerEl) return;
+        containerEl.innerHTML = '';
+        if (!urls) return;
+
+        var items = [];
+        if (urls.es) items.push({ href: urls.es, label: plan ? 'Descargar Carta ES (PDF)' : 'Descargar Borrador ES (PDF)', primary: true });
+        if (urls.en) items.push({ href: urls.en, label: plan === '15' ? 'Descargar Copia EN (PDF)' : 'Descargar Resumen EN (PDF)', primary: false });
+        if (urls.pocket) items.push({ href: urls.pocket, label: 'Descargar Pocket Card (PDF)', primary: false });
+
+        items.forEach(function (it) {
+          var a = document.createElement('a');
+          a.href = it.href;
+          a.target = '_blank';
+          a.rel = 'noopener';
+          a.className = it.primary ? 'btn btn-primary btn-sm' : 'btn btn-sm';
+          a.textContent = it.label;
+          containerEl.appendChild(a);
+        });
+      }
+
+      function refreshAllDownloadButtons(urls, plan) {
+        currentDownloadUrls = urls || null;
+        buildDownloadLinksInto($('serverPdfDownloads'), urls, plan);
+        buildDownloadLinksInto($('folioModalDownloads'), urls, plan);
+        buildDownloadLinksInto($('editModalDownloads'), urls, plan);
       }
 
       /* Auto-ocultar cabecera en móvil */
@@ -1866,34 +1909,34 @@
           items: [
             'Vista previa en carrusel + validaciones de fechas y estancia',
             'Checklist interactivo de documentos de soporte',
-            'Vista previa clara de la tarjeta de bolsillo Flight Summary (sin descarga)',
+            'Vista previa protegida de la tarjeta de bolsillo Flight Summary',
             'PDF descargable con marca de agua de borrador',
-            'Confirmación básica y eliminación manual inmediata (+ auto-borrado 72 h)'
+            'Eliminación manual inmediata (+ auto-borrado 72 h)'
           ],
           cta: 'Descargar borrador gratis'
         },
         '5': {
           title: 'Carta Lista — $5 USD (pago único global)',
-          desc: 'Documento formal en PDF limpio, listo para imprimir, firmar y llevar al aeropuerto.',
+          desc: 'Documento formal en PDF limpio, enviado por correo y listo para imprimir y firmar.',
           items: [
-            'PDF limpio sin marca de agua + firma digital del anfitrión integrada',
+            'PDF limpio sin marca de agua enviado por correo + firma digital en navegador',
             'Selector de tamaño de papel (Letter / A4)',
-            'Documento de fundamentos legales (INM)',
-            'Resumen corto en inglés (Short Summary)',
+            'Documento de fundamentos legales (INM) y checklist',
+            'Resumen corto en inglés en PDF (Short Summary)',
             'Correos diferenciados + eliminación manual inmediata (+ auto-borrado 72 h)'
           ],
           cta: 'Elegir Carta Lista ($5 USD)'
         },
         '15': {
           title: 'Kit Completo — $15 USD (pago único global)',
-          desc: 'Todos los entregables en PDF para pasar el filtro migratorio con calma, sin suscripción.',
+          desc: 'Todos los entregables en PDF generados y enviados al instante a ambos correos.',
           items: [
-            'Todo lo del plan de $5 USD (PDF limpio, Letter/A4, firma, fundamentos legales)',
+            'Carta oficial en español en PDF limpio (Letter/A4) + fundamentos legales y checklist',
             'Copia espejo completa en inglés en PDF (Translation for reference only)',
-            'Tarjeta de bolsillo Flight Summary descargable en PDF (móvil e impresión)',
+            'Tarjeta de bolsillo Flight Summary en PDF vertical para celular e impresión',
             'Guía breve de preguntas frecuentes migratorias (INM)',
-            'Correos diferenciados + doble recordatorio en Google Calendar (48 h antes + salida)',
-            'Edición de folio por 72 h (máx. 5 ediciones) con candado solo en el nombre del invitado'
+            'Correos diferenciados con PDFs adjuntos + doble recordatorio en Google Calendar (48 h antes + salida)',
+            'Sesión de edición por 72 h (máx. 5 ediciones) bloqueando nombre completo y pasaporte'
           ],
           cta: 'Elegir Kit Completo ($15 USD)'
         }
@@ -1914,7 +1957,6 @@
         planContent['5'].cta = 'Elegir Carta Lista (' + p5 + ')';
         planContent['15'].title = 'Kit Completo — ' + p15 + ' (pago único global)';
         planContent['15'].cta = 'Elegir Kit Completo (' + p15 + ')';
-        planContent['15'].items[0] = 'Todo lo del plan de ' + p5 + ' (PDF limpio, Letter/A4, firma, fundamentos legales)';
         if (activePlanTab) renderPlanDrawer();
       }
 
@@ -1953,12 +1995,13 @@
       $('btnUnlockEn5').addEventListener('click', function () { openCheckoutModal('5'); });
       $('btnUnlockEn15').addEventListener('click', function () { openCheckoutModal('15'); });
       $('btnBuyPocket15').addEventListener('click', function () { openCheckoutModal('15'); });
+
       var btnUnlockPocketGate = $('btnUnlockPocketGate');
-if (btnUnlockPocketGate) {
-  btnUnlockPocketGate.addEventListener('click', function () {
-    openCheckoutModal('15');
-  });
-}
+      if (btnUnlockPocketGate) {
+        btnUnlockPocketGate.addEventListener('click', function () {
+          openCheckoutModal('15');
+        });
+      }
 
       function loadConfigFromApi() {
         fetch(API_BASE + '/config')
@@ -2018,6 +2061,34 @@ if (btnUnlockPocketGate) {
         'guestName', 'guestNat', 'guestPassport', 'guestDob', 'relationType', 'relation',
         'airportCode', 'airport', 'airportCustom', 'dateIn', 'dateOut', 'purpose', 'expenses', 'issueCity'
       ];
+
+      function hydrateFormFields(fields) {
+        if (!fields || typeof fields !== 'object') return;
+        fieldIds.forEach(function (id) {
+          if (fields[id] !== undefined && fields[id] !== null && $(id)) {
+            $(id).value = fields[id];
+          }
+        });
+        if (fields.airportIata) {
+          $('airportCode').value = fields.airportIata;
+          if (iataMap[fields.airportIata]) {
+            $('airport').value = iataMap[fields.airportIata];
+            $('airportCustomWrap').style.display = 'none';
+          } else {
+            $('airport').value = 'Otro';
+            $('airportCustomWrap').style.display = '';
+          }
+        } else if (fields.airportCustom) {
+          $('airport').value = 'Otro';
+          $('airportCustom').value = fields.airportCustom;
+          $('airportCustomWrap').style.display = '';
+        }
+        if (fields.paperSize && (fields.paperSize === 'a4' || fields.paperSize === 'letter')) {
+          $('paperSizeSelect').value = fields.paperSize;
+          $('dynamicPageStyle').textContent = '@page { size: ' + (fields.paperSize === 'a4' ? 'A4' : 'letter') + '; margin: 12mm; }';
+        }
+        updatePreview();
+      }
 
       function formatSpanishDate(iso) {
         if (!iso) return '';
@@ -2198,7 +2269,7 @@ if (btnUnlockPocketGate) {
         $('pvEnSumOut').textContent = dOut ? formatEnglishDate(dOut) : '—';
         $('pvEnSumAddr').textContent = hostAddrVal.trim() || '—';
 
-        /* Slide 3: Pocket Card (siempre clara) */
+        /* Slide 3: Pocket Card */
         $('pkGuestName').textContent = guestNameVal.trim() || '[Nombre del viajero]';
         $('pkPassport').textContent = guestPassVal.trim() || '—';
         $('pkRelation').textContent = relTextEs || '—';
@@ -2296,7 +2367,7 @@ if (btnUnlockPocketGate) {
         $('hostPhone').value = '+52 33 5550 1982';
         if (!$('guestName').readOnly) $('guestName').value = 'Ana Sofía Gómez Torres';
         $('guestNat').value = 'Colombiana';
-        $('guestPassport').value = 'AR982341';
+        if (!$('guestPassport').readOnly) $('guestPassport').value = 'AR982341';
         $('guestDob').value = '1994-06-15';
         $('relationType').value = 'pareja';
         $('relation').value = 'Pareja (2 años de relación)';
@@ -2358,7 +2429,9 @@ if (btnUnlockPocketGate) {
           pocketRibbon.innerHTML = '<span><strong>Vista previa incluida en Kit ' + fmtPrice('15') + '</strong> — actualiza para descargar el PDF de la Pocket Card.</span><button type="button" class="btn btn-primary btn-sm" id="btnBuyPocket15">Obtener Kit ' + fmtPrice('15') + '</button>';
           if ($('btnBuyPocket15')) $('btnBuyPocket15').addEventListener('click', function () { openCheckoutModal('15'); });
           $('guestName').readOnly = false;
+          $('guestPassport').readOnly = false;
           $('guestNameLockHint').style.display = 'none';
+          if ($('guestPassportLockHint')) $('guestPassportLockHint').style.display = 'none';
           $('btnEditFolioBanner').style.display = 'none';
         } else if (plan === '15') {
           enSummary.style.display = 'none';
@@ -2366,9 +2439,12 @@ if (btnUnlockPocketGate) {
           enBanner.innerHTML = '<strong>Translation for reference only (Copia espejo completa).</strong> El documento oficial ante el INM es la carta en español.';
           slidePocket.classList.add('is-printable');
           pocketRibbon.classList.add('is-unlocked');
-          pocketRibbon.innerHTML = '<span><strong>Desbloqueada en tu Kit Completo.</strong> Usa “Imprimir / Guardar PDF activo” para guardarla sin conexión en tu celular.</span>';
+          pocketRibbon.innerHTML = '<span><strong>Desbloqueada en tu Kit Completo.</strong> Descárgalo como PDF o imprímelo para llevarlo sin conexión en tu celular.</span>';
+          // Candado doble: nombre completo y pasaporte bloqueados en sesión de edición
           $('guestName').readOnly = true;
+          $('guestPassport').readOnly = true;
           $('guestNameLockHint').style.display = 'block';
+          if ($('guestPassportLockHint')) $('guestPassportLockHint').style.display = 'block';
           $('btnEditFolioBanner').style.display = '';
         } else {
           enSummary.style.display = 'none';
@@ -2378,7 +2454,9 @@ if (btnUnlockPocketGate) {
           pocketRibbon.innerHTML = '<span><strong>Vista previa incluida en Kit ' + fmtPrice('15') + '</strong> — no descargable en $0 ni ' + fmtPrice('5') + '.</span><button type="button" class="btn btn-primary btn-sm" id="btnBuyPocket15">Obtener Kit ' + fmtPrice('15') + '</button>';
           if ($('btnBuyPocket15')) $('btnBuyPocket15').addEventListener('click', function () { openCheckoutModal('15'); });
           $('guestName').readOnly = false;
+          $('guestPassport').readOnly = false;
           $('guestNameLockHint').style.display = 'none';
+          if ($('guestPassportLockHint')) $('guestPassportLockHint').style.display = 'none';
           $('btnEditFolioBanner').style.display = 'none';
         }
       }
@@ -2395,6 +2473,8 @@ if (btnUnlockPocketGate) {
         try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(FOLIO_KEY); } catch (e) {}
         $('folioBanner').classList.remove('is-visible');
         $('folioModalActions').style.display = 'none';
+        refreshAllDownloadButtons(null, null);
+        currentEditsLeft = null;
         applyPlanEntitlements(null);
         if (ttlTimer) clearInterval(ttlTimer);
         updatePreview();
@@ -2414,19 +2494,22 @@ if (btnUnlockPocketGate) {
       $('confirmDeleteBtn').addEventListener('click', function () {
         var code = ($('folioCode').textContent || '').trim().toUpperCase();
         if (!code || code === '—') {
-          try { var saved = JSON.parse(localStorage.getItem(FOLIO_KEY) || 'null'); code = saved ? saved.code : ''; } catch (e) {}
+          var saved = getSavedFolioObj();
+          code = saved ? saved.code : '';
         }
         closeModal('deleteConfirmModal');
         if (!code || !/^RV-[A-Z2-9]{6,10}$/.test(code)) { clearAll(); return; }
         fetch(API_BASE + '/folio/' + encodeURIComponent(code), { method: 'DELETE' }).finally(function () { clearAll(); });
       });
 
-      /* Modal Editar folio (PUT /api/folio/:code, tope 5 ediciones, candado solo en guestName) */
+      /* Modal Editar folio (PUT /api/folio/:code — candado doble: guestName + guestPassport) */
       function openEditFolioModal() {
         var code = ($('folioCode').textContent || '').trim().toUpperCase();
         $('editFolioCode').textContent = code || '—';
         $('efGuestName').value = $('guestName').value.trim() || '[Sin nombre]';
-        $('efGuestPassport').value = $('guestPassport').value;
+        $('efGuestName').readOnly = true;
+        $('efGuestPassport').value = $('guestPassport').value.trim() || '—';
+        $('efGuestPassport').readOnly = true;
         $('efPaperSize').value = $('paperSizeSelect').value || 'letter';
         $('efDateIn').value = $('dateIn').value;
         $('efDateOut').value = $('dateOut').value;
@@ -2438,7 +2521,10 @@ if (btnUnlockPocketGate) {
         $('efIssueCity').value = $('issueCity').value;
         $('efRelation').value = $('relation').value;
         $('editFolioAlert').className = 'alert-pill';
-        $('editFolioAlert').textContent = '';
+        $('editFolioAlert').textContent = currentEditsLeft !== null
+          ? 'Ediciones restantes: ' + currentEditsLeft + '. El nombre y pasaporte están bloqueados.'
+          : 'El nombre completo y el número de pasaporte están bloqueados para este folio.';
+        buildDownloadLinksInto($('editModalDownloads'), currentDownloadUrls, activePaidPlan);
         openModal('editFolioModal');
       }
 
@@ -2461,19 +2547,9 @@ if (btnUnlockPocketGate) {
           return;
         }
 
-        $('guestPassport').value = $('efGuestPassport').value.trim();
-        $('paperSizeSelect').value = $('efPaperSize').value;
-        $('dynamicPageStyle').textContent = '@page { size: ' + ($('efPaperSize').value === 'a4' ? 'A4' : 'letter') + '; margin: 12mm; }';
-        $('dateIn').value = dIn;
-        $('dateOut').value = dOut;
-        $('hostAddress').value = $('efHostAddress').value.trim();
-        $('hostPhone').value = $('efHostPhone').value.trim();
-        $('hostJob').value = $('efHostJob').value.trim();
-        $('purpose').value = $('efPurpose').value;
-        $('expenses').value = $('efExpenses').value;
-        $('issueCity').value = $('efIssueCity').value.trim();
-        $('relation').value = $('efRelation').value.trim();
-        updatePreview();
+        // Mantener intactos los campos bloqueados (nombre completo y pasaporte)
+        var lockedNameVal = $('guestName').value;
+        var lockedPassVal = $('guestPassport').value;
 
         var selAirport = $('airport');
         var selectedOpt = selAirport.options[selAirport.selectedIndex];
@@ -2482,33 +2558,63 @@ if (btnUnlockPocketGate) {
 
         var fieldsPayload = {};
         fieldIds.forEach(function (id) { fieldsPayload[id] = $(id).value; });
-        fieldsPayload.paperSize = $('paperSizeSelect').value;
+        fieldsPayload.guestName = lockedNameVal;
+        fieldsPayload.guestPassport = lockedPassVal;
+        fieldsPayload.paperSize = $('efPaperSize').value;
+        fieldsPayload.dateIn = dIn;
+        fieldsPayload.dateOut = dOut;
+        fieldsPayload.hostAddress = $('efHostAddress').value.trim();
+        fieldsPayload.hostPhone = $('efHostPhone').value.trim();
+        fieldsPayload.hostJob = $('efHostJob').value.trim();
+        fieldsPayload.purpose = $('efPurpose').value;
+        fieldsPayload.expenses = $('efExpenses').value;
+        fieldsPayload.issueCity = $('efIssueCity').value.trim();
+        fieldsPayload.relation = $('efRelation').value.trim();
 
+        var sessionToken = getStoredTokenFor(code);
         if (!code || !/^RV-[A-Z2-9]{6,10}$/.test(code)) {
-          alertEl.className = 'alert-pill is-ok';
-          alertEl.textContent = 'Cambios aplicados en tu vista previa local.';
+          alertEl.className = 'alert-pill is-err';
+          alertEl.textContent = 'No hay un folio activo cargado en esta sesión.';
+          return;
+        }
+        if (!sessionToken) {
+          alertEl.className = 'alert-pill is-warn';
+          alertEl.textContent = 'Primero consulta tu folio con tu correo electrónico en "Consultar folio" para habilitar la edición segura.';
           return;
         }
 
         btn.disabled = true;
         alertEl.className = 'alert-pill is-info';
-        alertEl.textContent = 'Guardando cambios en tu folio...';
+        alertEl.textContent = 'Guardando cambios y actualizando tus PDFs...';
 
         fetch(API_BASE + '/folio/' + encodeURIComponent(code), {
           method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ airportIata: airportIata, fields: fieldsPayload })
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Session-Token': sessionToken
+          },
+          body: JSON.stringify({
+            sessionToken: sessionToken,
+            airportIata: airportIata,
+            fields: fieldsPayload
+          })
         })
           .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
           .then(function (res) {
             btn.disabled = false;
             if (!res.ok || !res.data.ok) {
               alertEl.className = 'alert-pill is-err';
-              alertEl.textContent = (res.data && res.data.error) || 'No se pudo actualizar este folio. Recuerda que el nombre del invitado no puede cambiarse.';
+              alertEl.textContent = (res.data && res.data.error) || 'No se pudo actualizar este folio.';
               return;
             }
+            if (res.data.fields) hydrateFormFields(res.data.fields);
+            currentEditsLeft = res.data.editsLeft;
+            if (res.data.sessionToken) {
+              saveFolioObj({ code: res.data.folio, expiresAt: res.data.expiresAt, token: res.data.sessionToken });
+            }
+            refreshAllDownloadButtons(res.data.downloadUrls || currentDownloadUrls, '15');
             alertEl.className = 'alert-pill is-ok';
-            alertEl.textContent = 'Folio actualizado correctamente. Ediciones restantes: ' + res.data.editsLeft + '. Ya puedes volver a imprimir o guardar tus PDF.';
+            alertEl.textContent = 'Folio actualizado. Ediciones restantes: ' + res.data.editsLeft + '. Ya puedes descargar tus 3 PDFs actualizados.';
           })
           .catch(function () {
             btn.disabled = false;
@@ -2553,11 +2659,11 @@ if (btnUnlockPocketGate) {
           $('checkoutConfirmBtn').textContent = 'Generar folio y descargar PDF';
         } else if (plan === '5') {
           $('checkoutModalTitle').textContent = 'Carta Lista — ' + fmtPrice('5') + ' (pago único global)';
-          $('checkoutPlanSummary').textContent = 'Incluye PDF limpio (Letter/A4), firma digital, fundamentos legales, resumen corto en inglés y correos diferenciados.';
+          $('checkoutPlanSummary').textContent = 'Incluye PDF limpio (Letter/A4), resumen corto en inglés en PDF, fundamentos legales, checklist y envío por correo diferenciado.';
           $('checkoutConfirmBtn').textContent = 'Continuar al pago (' + fmtPrice('5') + ')';
         } else {
           $('checkoutModalTitle').textContent = 'Kit Completo — ' + fmtPrice('15') + ' (pago único global)';
-          $('checkoutPlanSummary').textContent = 'Incluye PDF limpio (Letter/A4), copia espejo completa en inglés, tarjeta de bolsillo Flight Summary en PDF, guía FAQ migratoria (INM), doble recordatorio en Google Calendar y edición por 72 h (máx. 5 ediciones).';
+          $('checkoutPlanSummary').textContent = 'Genera y envía al instante los 3 PDFs (español, copia espejo en inglés y Pocket Card), guía FAQ migratoria, doble recordatorio en Google Calendar y sesión de edición por 72 h (máx. 5 ediciones).';
           $('checkoutConfirmBtn').textContent = 'Continuar al pago (' + fmtPrice('15') + ')';
         }
         openModal('checkoutModal');
@@ -2625,17 +2731,26 @@ if (btnUnlockPocketGate) {
               alertBox.textContent = (result.data && result.data.error) || 'No se pudo generar el folio.';
               return;
             }
-            var saved = { code: result.data.folio, expiresAt: result.data.expiresAt };
-            try { localStorage.setItem(FOLIO_KEY, JSON.stringify(saved)); } catch (e) {}
+            var saved = {
+              code: result.data.folio,
+              expiresAt: result.data.expiresAt,
+              token: result.data.sessionToken || ''
+            };
+            saveFolioObj(saved);
             $('folioCode').textContent = saved.code;
             $('folioBanner').classList.add('is-visible');
             startCountdown(saved.expiresAt);
+            refreshAllDownloadButtons(result.data.downloadUrls || null, null);
 
             if (pendingPlan === 'free') {
               btn.disabled = false;
               closeModal('checkoutModal');
-              showSlide('es');
-              window.print();
+              if (result.data.downloadUrls && result.data.downloadUrls.es) {
+                window.open(result.data.downloadUrls.es, '_blank', 'noopener');
+              } else {
+                showSlide('es');
+                window.print();
+              }
               return;
             }
 
@@ -2670,19 +2785,44 @@ if (btnUnlockPocketGate) {
           });
       });
 
+      /* Consultar folio + iniciar sesión verificada por correo */
       $('btnLookupFolio').addEventListener('click', function () {
         $('folioSearchResult').className = 'alert-pill';
         $('folioSearchResult').textContent = '';
         $('folioModalActions').style.display = 'none';
+        if ($('folioModalDownloads')) $('folioModalDownloads').innerHTML = '';
         openModal('folioModal');
         $('folioSearchInput').focus();
       });
 
+      function applyActivatedSession(info) {
+        saveFolioObj({
+          code: info.folio,
+          expiresAt: info.expiresAt,
+          token: info.sessionToken || getStoredTokenFor(info.folio)
+        });
+        $('folioCode').textContent = info.folio;
+        $('folioBanner').classList.add('is-visible');
+        startCountdown(info.expiresAt);
+        currentEditsLeft = typeof info.editsLeft === 'number' ? info.editsLeft : null;
+        if (info.fields) hydrateFormFields(info.fields);
+        if (info.status === 'paid') {
+          applyPlanEntitlements(info.plan);
+          refreshAllDownloadButtons(info.downloadUrls || null, info.plan);
+        } else {
+          applyPlanEntitlements(null);
+          refreshAllDownloadButtons(info.downloadUrls || null, null);
+        }
+        $('btnEditFromFolioModal').style.display = (info.plan === '15' && info.status === 'paid' && info.sessionValid) ? '' : 'none';
+      }
+
       $('folioSearchBtn').addEventListener('click', function () {
         var query = $('folioSearchInput').value.trim().toUpperCase();
+        var emailVal = $('folioEmailInput') ? $('folioEmailInput').value.trim() : '';
         var resEl = $('folioSearchResult');
         var actionsEl = $('folioModalActions');
         actionsEl.style.display = 'none';
+        if ($('folioModalDownloads')) $('folioModalDownloads').innerHTML = '';
 
         if (!query) {
           resEl.className = 'alert-pill is-warn';
@@ -2692,12 +2832,25 @@ if (btnUnlockPocketGate) {
         resEl.className = 'alert-pill is-info';
         resEl.textContent = 'Consultando...';
 
-        fetch(API_BASE + '/folio/' + encodeURIComponent(query))
+        var reqPromise;
+        if (emailVal) {
+          reqPromise = fetch(API_BASE + '/folio/' + encodeURIComponent(query) + '/session', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email: emailVal })
+          });
+        } else {
+          var existingToken = getStoredTokenFor(query);
+          var url = API_BASE + '/folio/' + encodeURIComponent(query) + (existingToken ? '?token=' + encodeURIComponent(existingToken) : '');
+          reqPromise = fetch(url);
+        }
+
+        reqPromise
           .then(function (res) { return res.json().then(function (data) { return { ok: res.ok, data: data }; }); })
           .then(function (result) {
             if (!result.ok || !result.data.ok) {
               resEl.className = 'alert-pill is-err';
-              resEl.textContent = (result.data && result.data.error) || 'Folio no encontrado.';
+              resEl.textContent = (result.data && result.data.error) || 'Folio no encontrado o correo incorrecto.';
               return;
             }
             var info = result.data;
@@ -2707,15 +2860,19 @@ if (btnUnlockPocketGate) {
               return;
             }
             var hrsLeft = Math.max(1, Math.ceil((info.expiresAt - Date.now()) / 3600000));
-            resEl.className = 'alert-pill is-ok';
-            resEl.textContent = 'Folio ' + info.folio + ' activo (plan ' + info.plan + '). Eliminación automática en aprox. ' + hrsLeft + ' h.';
-            try { localStorage.setItem(FOLIO_KEY, JSON.stringify({ code: info.folio, expiresAt: info.expiresAt })); } catch (e) {}
-            $('folioCode').textContent = info.folio;
-            $('folioBanner').classList.add('is-visible');
-            if (info.status === 'paid') applyPlanEntitlements(info.plan);
-            startCountdown(info.expiresAt);
-            $('btnEditFromFolioModal').style.display = info.plan === '15' && info.status === 'paid' ? '' : 'none';
-            actionsEl.style.display = 'flex';
+            applyActivatedSession(info);
+
+            if (info.sessionValid) {
+              var extra = (info.plan === '15' && info.status === 'paid')
+                ? ' Ediciones restantes: ' + info.editsLeft + ' (nombre y pasaporte bloqueados).'
+                : '';
+              resEl.className = 'alert-pill is-ok';
+              resEl.textContent = 'Sesión activa para ' + info.folio + ' (plan ' + info.plan + '). Expira en ~' + hrsLeft + ' h.' + extra;
+              actionsEl.style.display = 'flex';
+            } else {
+              resEl.className = 'alert-pill is-warn';
+              resEl.textContent = 'Folio ' + info.folio + ' activo (plan ' + info.plan + ', ~' + hrsLeft + ' h). Ingresa tu correo arriba para desbloquear la edición y descargas PDF.';
+            }
           })
           .catch(function () {
             resEl.className = 'alert-pill is-err';
@@ -2723,7 +2880,7 @@ if (btnUnlockPocketGate) {
           });
       });
 
-      /* Firma digital */
+      /* Firma digital (solo vista previa/impresión en navegador) */
       var canvas = $('sigCanvas');
       var ctx = canvas.getContext('2d');
       var drawing = false;
@@ -2772,31 +2929,45 @@ if (btnUnlockPocketGate) {
         $(id).addEventListener('change', updatePreview);
       });
       $('efHostPhone').addEventListener('input', function () { sanitizeField(this); });
-      $('efGuestPassport').addEventListener('input', function () { sanitizeField(this); });
       $('folioSearchInput').addEventListener('input', function () { sanitizeField(this); });
       document.querySelectorAll('.chk-annex').forEach(function (c) {
         c.addEventListener('change', validateAndScore);
         c.addEventListener('change', saveDraft);
       });
 
-      function checkPaymentReturn() {
+      /* Retorno de Stripe o acceso por enlace del correo (?folio=...&token=...&accion=...) */
+      function checkPaymentReturn(attempt) {
+        attempt = attempt || 0;
         var params = new URLSearchParams(window.location.search);
         var fCode = (params.get('folio') || '').trim().toUpperCase();
         var pago = params.get('pago');
+        var urlToken = params.get('token') || '';
+        var accion = params.get('accion') || '';
         if (!fCode || !/^RV-[A-Z2-9]{6,10}$/.test(fCode)) return;
-        fetch(API_BASE + '/folio/' + encodeURIComponent(fCode))
+
+        var tokenToUse = urlToken || getStoredTokenFor(fCode);
+        var reqUrl = API_BASE + '/folio/' + encodeURIComponent(fCode) + (tokenToUse ? '?token=' + encodeURIComponent(tokenToUse) : '');
+
+        fetch(reqUrl)
           .then(function (r) { return r.ok ? r.json() : null; })
           .then(function (data) {
             if (!data || !data.ok) return;
             if (data.active && data.expiresAt) {
-              try { localStorage.setItem(FOLIO_KEY, JSON.stringify({ code: data.folio, expiresAt: data.expiresAt })); } catch (e) {}
-              $('folioCode').textContent = data.folio;
-              $('folioBanner').classList.add('is-visible');
-              startCountdown(data.expiresAt);
+              applyActivatedSession(data);
             }
             if (data.status === 'paid') {
-              applyPlanEntitlements(data.plan);
-              if (pago === 'ok') alert('Pago confirmado para el folio ' + data.folio + '. Tus archivos PDF ya están disponibles.');
+              if (pago === 'ok') {
+                alert('Pago confirmado para el folio ' + data.folio + '. Tus PDFs ya están listos para descargar y también se enviaron a tus correos.');
+              } else if (accion === 'editar' && data.plan === '15' && data.sessionValid) {
+                openEditFolioModal();
+              } else if (accion === 'eliminar') {
+                openModal('deleteConfirmModal');
+              } else if (accion === 'descargar') {
+                var target = $('printActionRow');
+                if (target && target.scrollIntoView) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              }
+            } else if (pago === 'ok' && attempt < 3) {
+              setTimeout(function () { checkPaymentReturn(attempt + 1); }, 2500);
             } else if (pago === 'cancelado') {
               alert('El pago del folio ' + data.folio + ' fue cancelado. Puedes retomarlo cuando gustes.');
             }
@@ -2804,21 +2975,30 @@ if (btnUnlockPocketGate) {
           .catch(function () {});
       }
 
+      /* Restaurar sesión local al recargar la página */
+      function restoreSavedSession() {
+        var saved = getSavedFolioObj();
+        if (!saved || !saved.code || !saved.expiresAt || saved.expiresAt <= Date.now()) return;
+        $('folioCode').textContent = saved.code;
+        $('folioBanner').classList.add('is-visible');
+        startCountdown(saved.expiresAt);
+        var reqUrl = API_BASE + '/folio/' + encodeURIComponent(saved.code) + (saved.token ? '?token=' + encodeURIComponent(saved.token) : '');
+        fetch(reqUrl)
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (data) {
+            if (data && data.ok && data.active) applyActivatedSession(data);
+          })
+          .catch(function () {});
+      }
+
       loadDraft();
       applyDynamicPrices();
       applyPlanEntitlements(null);
-      try {
-        var savedFolio = JSON.parse(localStorage.getItem(FOLIO_KEY) || 'null');
-        if (savedFolio && savedFolio.expiresAt > Date.now()) {
-          $('folioCode').textContent = savedFolio.code;
-          $('folioBanner').classList.add('is-visible');
-          startCountdown(savedFolio.expiresAt);
-        }
-      } catch (e) {}
       updatePreview();
+      restoreSavedSession();
       loadAirportsFromApi();
       loadConfigFromApi();
-      checkPaymentReturn();
+      checkPaymentReturn(0);
     })();
   </script>
 </body>
