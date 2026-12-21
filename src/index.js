@@ -12,6 +12,40 @@ const ALLOWED_PAPER_SIZES = new Set(['letter', 'a4']);
 const VALID_IATAS = new Set(airportsData.map(a => a.iata).filter(Boolean));
 const TTL_MS = 72 * 3600 * 1000;
 
+const STATIC_PDFS = {
+  checklist: 'https://rutasviajantes.com/apps/carta-invitacion-mexico/docs/checklist.pdf',
+  basesLegales: 'https://rutasviajantes.com/apps/carta-invitacion-mexico/docs/bases_legales.pdf',
+  guiaBreve: 'https://rutasviajantes.com/apps/carta-invitacion-mexico/docs/guia_breve.pdf'
+};
+
+function buildStaticDocsHtml(plan, role, lang = 'es') {
+  const isEn = lang === 'en';
+  const items = [
+    `<li><a href="${escapeHtml(STATIC_PDFS.checklist)}">${isEn ? 'Supporting Documents Checklist (PDF)' : 'Checklist de anexos recomendados (PDF)'}</a></li>`
+  ];
+
+  if (plan === '5' || plan === '15') {
+    items.push(
+      `<li><a href="${escapeHtml(STATIC_PDFS.basesLegales)}">${isEn ? 'Legal Framework & INM Basis (PDF)' : 'Bases legales y fundamentos INM (PDF)'}</a></li>`
+    );
+  }
+
+  if (plan === '15') {
+    items.push(
+      `<li><a href="${escapeHtml(STATIC_PDFS.guiaBreve)}">${isEn ? 'Immigration FAQ Quick Guide (PDF)' : 'Guía breve de preguntas frecuentes migratorias (PDF)'}</a></li>`
+    );
+  }
+
+  const title = role === 'host'
+    ? (isEn ? 'Supporting documents for you (Host):' : 'Documentos de apoyo para ti (Anfitrión):')
+    : (isEn ? 'Supporting documents for your trip (Guest):' : 'Documentos de apoyo para tu viaje (Invitado):');
+
+  return `
+    <p style="margin:16px 0 8px;"><strong>${title}</strong></p>
+    <ul style="margin:0 0 16px;padding-left:18px;">${items.join('')}</ul>
+  `;
+}
+
 const SECURITY_HEADERS = {
   'X-Content-Type-Options': 'nosniff',
   'X-Frame-Options': 'DENY',
@@ -163,11 +197,11 @@ function cleanPhone(val, maxLen = 22) {
 
 function escapeHtml(str) {
   return String(str || '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
+    .replace(/&/g, '&')
+    .replace(/</g, '<')
+    .replace(/>/g, '>')
+    .replace(/"/g, '"')
+    .replace(/'/g, ''');
 }
 
 function isValidEmail(email) {
@@ -295,7 +329,7 @@ async function sendDifferentiatedEmails(env, url, { folio, plan, lang, isTest = 
   const isEn = lang === 'en';
   const isFullKit = plan === '15';
 
-  const remindersHtml = (cal.before48h || cal.departure)
+  const remindersHtml = (isFullKit && (cal.before48h || cal.departure))
     ? `<p style="margin:16px 0 8px;"><strong>${isEn ? 'Reminders (add to calendar):' : 'Recordatorios (agrega a tu calendario):'}</strong></p>
        <ul style="margin:0 0 16px;padding-left:18px;">
          ${cal.before48h ? `<li><a href="${escapeHtml(cal.before48h)}">${isEn ? '48 hours before arrival' : '48 horas antes del vuelo'}</a></li>` : ''}
@@ -309,18 +343,21 @@ async function sendDifferentiatedEmails(env, url, { folio, plan, lang, isTest = 
       <a href="${escapeHtml(deleteUrl)}" style="display:inline-block;padding:10px 16px;background:#dc2626;color:#fff;text-decoration:none;border-radius:6px;">${isEn ? 'Delete my data now' : 'Eliminar mis datos ahora'}</a>
     </p>`;
 
+  const hostDocsHtml = buildStaticDocsHtml(plan, 'host', lang);
+  const guestDocsHtml = buildStaticDocsHtml(plan, 'guest', lang);
+
   const hostHtml = isEn
     ? `<h2>Your invitation letter folio is ready (${escapeHtml(folio)})</h2>
        <p>Hello <strong>${escapeHtml(payload.hostName || 'Host')}</strong>,</p>
        <p>Remember to sign the PDF letter and share a copy of your ID and proof of address with <strong>${escapeHtml(payload.guestName || 'your guest')}</strong>.</p>
        <p><strong>Dates:</strong> ${escapeHtml(payload.dateIn || '—')} to ${escapeHtml(payload.dateOut || '—')} · <strong>Paper:</strong> ${escapeHtml((payload.paperSize || 'letter').toUpperCase())}</p>
-       ${remindersHtml}${actionsHtml}
+       ${hostDocsHtml}${remindersHtml}${actionsHtml}
        <p style="font-size:12px;color:#64748b;">Data is automatically purged 72 hours after creation.</p>`
     : `<h2>Tu folio de carta de invitación está listo (${escapeHtml(folio)})</h2>
        <p>Hola <strong>${escapeHtml(payload.hostName || 'Anfitrión')}</strong>,</p>
        <p>Recuerda firmar la carta en PDF y enviar a <strong>${escapeHtml(payload.guestName || 'tu invitado')}</strong> copia de tu identificación y comprobante de domicilio.</p>
        <p><strong>Fechas:</strong> ${escapeHtml(payload.dateIn || '—')} al ${escapeHtml(payload.dateOut || '—')} · <strong>Papel:</strong> ${escapeHtml((payload.paperSize || 'letter').toUpperCase())}</p>
-       ${remindersHtml}${actionsHtml}
+       ${hostDocsHtml}${remindersHtml}${actionsHtml}
        <p style="font-size:12px;color:#64748b;">Los datos se eliminan automáticamente a las 72 horas.</p>`;
 
   const guestHtml = isEn
@@ -331,7 +368,7 @@ async function sendDifferentiatedEmails(env, url, { folio, plan, lang, isTest = 
           <strong>Stay:</strong> ${escapeHtml(payload.dateIn || '—')} to ${escapeHtml(payload.dateOut || '—')}<br>
           <strong>Purpose:</strong> ${escapeHtml(payload.purpose || '—')}</p>
        ${isFullKit ? '<p>Your Full Kit includes the English reference copy, immigration FAQ guide, and the mobile Pocket Card.</p>' : ''}
-       ${remindersHtml}${actionsHtml}
+       ${guestDocsHtml}${remindersHtml}${actionsHtml}
        <p style="font-size:12px;color:#64748b;">Data is automatically purged 72 hours after creation.</p>`
     : `<h2>Tu resumen para viajar a México (${escapeHtml(folio)})</h2>
        <p>Hola <strong>${escapeHtml(payload.guestName || 'Viajero')}</strong>,</p>
@@ -340,7 +377,7 @@ async function sendDifferentiatedEmails(env, url, { folio, plan, lang, isTest = 
           <strong>Estancia:</strong> ${escapeHtml(payload.dateIn || '—')} al ${escapeHtml(payload.dateOut || '—')}<br>
           <strong>Motivo:</strong> ${escapeHtml(payload.purpose || '—')}</p>
        ${isFullKit ? '<p>Tu Kit Completo incluye la copia espejo en inglés, la guía breve de preguntas frecuentes y la Tarjeta de bolsillo para tu celular.</p>' : ''}
-       ${remindersHtml}${actionsHtml}
+       ${guestDocsHtml}${remindersHtml}${actionsHtml}
        <p style="font-size:12px;color:#64748b;">Los datos se eliminan automáticamente a las 72 horas.</p>`;
 
   const sendOne = async (to, subject, html) => {
