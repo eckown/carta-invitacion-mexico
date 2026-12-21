@@ -26,6 +26,7 @@
   <meta name="twitter:title" content="Carta de Invitación a México (Aeropuerto) | Rutas Viajantes" />
   <meta name="twitter:description" content="Generador de carta de invitación para entrar a México por aeropuerto con vista previa en vivo, checklist y borrado automático en 72 h." />
 
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
   <!-- Datos estructurados JSON-LD -->
   <script type="application/ld+json">
   {
@@ -1237,6 +1238,7 @@
         <input type="email" id="dlGuestEmail" maxlength="80" data-i18n-placeholder="phGuestEmail" placeholder="viajero@ejemplo.com" />
       </div>
 
+      <div class="cf-turnstile" data-sitekey="0x4AAAAAAG5v0nruVagV_xvv" data-theme="light" style="margin:8px 0;"></div>
       <div id="checkoutAlert" class="alert-pill" role="status"></div>
 
       <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:14px; flex-wrap:wrap;">
@@ -2280,6 +2282,9 @@ function calcAge(dobIso, refIso) {
   alertBox.textContent = currentLang === 'es' ? 'Generando folio seguro...' : 'Generating secure reference...';
 
   fetch('/api/folio', {
+    var turnstileInput = document.querySelector('[name="cf-turnstile-response"]');
+    var turnstileToken = turnstileInput ? turnstileInput.value : '';
+
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -2288,7 +2293,8 @@ function calcAge(dobIso, refIso) {
       guestEmail: gEmail,
       lang: currentLang,
       airportIata: airportIata,
-      fields: fieldsPayload
+      fields: fieldsPayload,
+      turnstileToken: turnstileToken
     })
   })
     .then(function (res) {
