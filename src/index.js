@@ -8,6 +8,7 @@ const ALLOWED_PLANS = {
 const ALLOWED_RELATIONS = new Set(['amistad', 'pareja', 'familiar', 'negocios']);
 const ALLOWED_EXPENSES = new Set(['guest', 'host', 'shared']);
 const ALLOWED_LANGS = new Set(['es', 'en']);
+const ALLOWED_PAPER_SIZES = new Set(['letter', 'a4']);
 const VALID_IATAS = new Set(airportsData.map(a => a.iata).filter(Boolean));
 const TTL_MS = 72 * 3600 * 1000;
 
@@ -160,6 +161,15 @@ function cleanPhone(val, maxLen = 22) {
   return val.replace(/[^0-9+\-\s()]/g, '').trim().slice(0, maxLen);
 }
 
+function escapeHtml(str) {
+  return String(str || '')
+    .replace(/&/g, '&')
+    .replace(/</g, '<')
+    .replace(/>/g, '>')
+    .replace(/"/g, '"')
+    .replace(/'/g, ''');
+}
+
 function isValidEmail(email) {
   return typeof email === 'string' && email.length <= 100 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 }
@@ -175,13 +185,208 @@ function isValidFolioCode(code) {
   return /^RV-[A-Z2-9]{6,10}$/.test(code || '');
 }
 
+function sanitizeFields(f, plan, fallbackAirportIata = null) {
+  const dateIn = String(f.dateIn || '');
+  const dateOut = String(f.dateOut || '');
+  if (dateIn && !isValidIsoDate(dateIn)) return { error: 'Fecha de llegada inválida.' };
+  if (dateOut && !isValidIsoDate(dateOut)) return { error: 'Fecha de salida inválida.' };
+
+  const rawIata = String(f.airportIata || fallbackAirportIata || '').toUpperCase().trim();
+  const airportIata = VALID_IATAS.has(rawIata) ? rawIata : null;
+  const rawPaper = String(f.paperSize || 'letter').toLowerCase().trim();
+  const paperSize = plan !== 'free' && ALLOWED_PAPER_SIZES.has(rawPaper) ? rawPaper : 'letter';
+
+  return {
+    airportIata,
+    data: {
+      hostName: cleanText(f.hostName, 80),
+      hostNat: cleanText(f.hostNat, 40),
+      hostIdType: cleanText(f.hostIdType, 50),
+      hostIdNum: cleanId(f.hostIdNum, 30),
+      hostJob: cleanText(f.hostJob, 60),
+      hostAddress: cleanText(f.hostAddress, 200),
+      hostPhone: cleanPhone(f.hostPhone, 22),
+      guestName: cleanText(f.guestName, 80),
+      guestNat: cleanText(f.guestNat, 40),
+      guestPassport: cleanId(f.guestPassport, 25),
+      guestDob: isValidIsoDate(f.guestDob) ? f.guestDob : '',
+      relationType: ALLOWED_RELATIONS.has(f.relationType) ? f.relationType : 'amistad',
+      relation: cleanText(f.relation, 120),
+      airportIata,
+      airportCustom: cleanText(f.airportCustom, 100),
+      dateIn,
+      dateOut,
+      purpose: cleanText(f.purpose, 120),
+      expenses: ALLOWED_EXPENSES.has(f.expenses) ? f.expenses : 'guest',
+      issueCity: cleanText(f.issueCity, 60),
+      paperSize
+    }
+  };
+}
+
+function toGCalDate(dateObj) {
+  return dateObj.toISOString().slice(0, 10).replace(/-/g, '');
+}
+
+function buildCalendarLinks(payload, lang, folio) {
+  const links = { before48h: null, departure: null };
+  if (isValidIsoDate(payload.dateIn)) {
+    const start = new Date(payload.dateIn + 'T00:00:00Z');
+    start.setUTCDate(start.getUTCDate() - 2);
+    const end = new Date(start);
+    end.setUTCDate(end.getUTCDate() + 1);
+    const title = lang === 'en'
+      ? `Prep Mexico Invitation Letter (${folio})`
+      : `Revisar carta de invitación México (${folio})`;
+    const details = lang === 'en'
+      ? `Check printed letter, host ID copy, return ticket and pocket card before flying. Host: ${payload.hostName || ''} (${payload.hostPhone || ''}).`
+      : `Verifica carta firmada, copia de ID del anfitrión, boleto de regreso y tarjeta de bolsillo. Anfitrión: ${payload.hostName || ''} (${payload.hostPhone || ''}).`;
+    links.before48h = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(title)}&dates=${toGCalDate(start)}/${toGCalDate(end)}&details=${encodeURIComponent(details)}`;
+  }
+  if (isValidIsoDate(payload.dateOut)) {
+    const start = new Date(payload.dateOut + 'T00:00:00Z');
+    const end = new Date(start);
+    end.setUTCDate(end.getUTCDate() + 1);
+    const title = lang === 'en'
+      ? `Departure from Mexico (${folio})`
+      : `Salida de México (${folio})`;
+    const details = lang === 'en'
+      ? `Scheduled departure date stated in invitation letter ${folio}.`
+      : `Fecha de salida declarada en la carta de invitación ${folio}.`;
+    links.departure = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(title)}&dates=${toGCalDate(start)}/${toGCalDate(end)}&details=${encodeURIComponent(details)}`;
+  }
+  return links;
+}
+
+async function getEditsUsed(env, folio) {
+  try {
+    const row = await env.DB.prepare(
+      "SELECT COUNT(*) AS cnt FROM event_logs WHERE folio = ? AND event_type = 'folio_edited'"
+    ).bind(folio).first();
+    return Number(row?.cnt || 0);
+  } catch {
+    return 0;
+  }
+}
+
+async function sendDifferentiatedEmails(env, url, { folio, plan, lang, isTest = 0 }) {
+  if (!env.RESEND_API_KEY) {
+    await logEvent(env, {
+      folio,
+      type: 'email_skipped',
+      level: 'info',
+      message: 'RESEND_API_KEY no configurada; correos diferenciados pendientes.',
+      isTest
+    });
+    return;
+  }
+
+  const draft = await env.DB.prepare(
+    'SELECT payload_json, host_email, guest_email FROM drafts_temp WHERE folio = ?'
+  ).bind(folio).first();
+  if (!draft) return;
+
+  const payload = JSON.parse(draft.payload_json || '{}');
+  const baseUrl = getReturnBase(url, lang);
+  const editUrl = `${baseUrl}?folio=${encodeURIComponent(folio)}&accion=editar`;
+  const deleteUrl = `${baseUrl}?folio=${encodeURIComponent(folio)}&accion=eliminar`;
+  const cal = buildCalendarLinks(payload, lang, folio);
+  const fromEmail = env.EMAIL_FROM || 'Rutas Viajantes <hola@rutasviajantes.com>';
+  const isEn = lang === 'en';
+  const isFullKit = plan === '15';
+
+  const remindersHtml = (cal.before48h || cal.departure)
+    ? `<p style="margin:16px 0 8px;"><strong>${isEn ? 'Reminders (add to calendar):' : 'Recordatorios (agrega a tu calendario):'}</strong></p>
+       <ul style="margin:0 0 16px;padding-left:18px;">
+         ${cal.before48h ? `<li><a href="${cal.before48h}">${isEn ? '48 hours before arrival' : '48 horas antes del vuelo'}</a></li>` : ''}
+         ${cal.departure ? `<li><a href="${cal.departure}">${isEn ? 'Scheduled departure date' : 'Fecha de salida programada'}</a></li>` : ''}
+       </ul>`
+    : '';
+
+  const actionsHtml = `
+    <p style="margin:20px 0;">
+      ${isFullKit ? `<a href="${editUrl}" style="display:inline-block;padding:10px 16px;background:#0f766e;color:#fff;text-decoration:none;border-radius:6px;margin-right:8px;">${isEn ? 'Edit folio (72 h)' : 'Editar folio (72 h)'}</a>` : ''}
+      <a href="${deleteUrl}" style="display:inline-block;padding:10px 16px;background:#dc2626;color:#fff;text-decoration:none;border-radius:6px;">${isEn ? 'Delete my data now' : 'Eliminar mis datos ahora'}</a>
+    </p>`;
+
+  const hostHtml = isEn
+    ? `<h2>Your invitation letter folio is ready (${escapeHtml(folio)})</h2>
+       <p>Hello <strong>${escapeHtml(payload.hostName || 'Host')}</strong>,</p>
+       <p>Remember to sign the PDF letter and share a copy of your ID and proof of address with <strong>${escapeHtml(payload.guestName || 'your guest')}</strong>.</p>
+       <p><strong>Dates:</strong> ${escapeHtml(payload.dateIn || '—')} to ${escapeHtml(payload.dateOut || '—')} · <strong>Paper:</strong> ${escapeHtml((payload.paperSize || 'letter').toUpperCase())}</p>
+       ${remindersHtml}${actionsHtml}
+       <p style="font-size:12px;color:#64748b;">Data is automatically purged 72 hours after creation.</p>`
+    : `<h2>Tu folio de carta de invitación está listo (${escapeHtml(folio)})</h2>
+       <p>Hola <strong>${escapeHtml(payload.hostName || 'Anfitrión')}</strong>,</p>
+       <p>Recuerda firmar la carta en PDF y enviar a <strong>${escapeHtml(payload.guestName || 'tu invitado')}</strong> copia de tu identificación y comprobante de domicilio.</p>
+       <p><strong>Fechas:</strong> ${escapeHtml(payload.dateIn || '—')} al ${escapeHtml(payload.dateOut || '—')} · <strong>Papel:</strong> ${escapeHtml((payload.paperSize || 'letter').toUpperCase())}</p>
+       ${remindersHtml}${actionsHtml}
+       <p style="font-size:12px;color:#64748b;">Los datos se eliminan automáticamente a las 72 horas.</p>`;
+
+  const guestHtml = isEn
+    ? `<h2>Your travel summary for Mexico (${escapeHtml(folio)})</h2>
+       <p>Hello <strong>${escapeHtml(payload.guestName || 'Traveler')}</strong>,</p>
+       <p>Your host <strong>${escapeHtml(payload.hostName || 'Host')}</strong> (${escapeHtml(payload.hostPhone || '—')}) has prepared your invitation letter details for entry into Mexico.</p>
+       <p><strong>Address:</strong> ${escapeHtml(payload.hostAddress || '—')}<br>
+          <strong>Stay:</strong> ${escapeHtml(payload.dateIn || '—')} to ${escapeHtml(payload.dateOut || '—')}<br>
+          <strong>Purpose:</strong> ${escapeHtml(payload.purpose || '—')}</p>
+       ${isFullKit ? '<p>Your Full Kit includes the English reference copy, immigration FAQ guide, and the mobile Pocket Card.</p>' : ''}
+       ${remindersHtml}${actionsHtml}
+       <p style="font-size:12px;color:#64748b;">Data is automatically purged 72 hours after creation.</p>`
+    : `<h2>Tu resumen para viajar a México (${escapeHtml(folio)})</h2>
+       <p>Hola <strong>${escapeHtml(payload.guestName || 'Viajero')}</strong>,</p>
+       <p>Tu anfitrión <strong>${escapeHtml(payload.hostName || 'Anfitrión')}</strong> (${escapeHtml(payload.hostPhone || '—')}) preparó los datos de tu carta de invitación para tu ingreso a México.</p>
+       <p><strong>Domicilio:</strong> ${escapeHtml(payload.hostAddress || '—')}<br>
+          <strong>Estancia:</strong> ${escapeHtml(payload.dateIn || '—')} al ${escapeHtml(payload.dateOut || '—')}<br>
+          <strong>Motivo:</strong> ${escapeHtml(payload.purpose || '—')}</p>
+       ${isFullKit ? '<p>Tu Kit Completo incluye la copia espejo en inglés, la guía breve de preguntas frecuentes y la Tarjeta de bolsillo para tu celular.</p>' : ''}
+       ${remindersHtml}${actionsHtml}
+       <p style="font-size:12px;color:#64748b;">Los datos se eliminan automáticamente a las 72 horas.</p>`;
+
+  const sendOne = async (to, subject, html) => {
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${env.RESEND_API_KEY}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ from: fromEmail, to: [to], subject, html })
+    });
+    if (!res.ok) {
+      const txt = await res.text();
+      await logEvent(env, { folio, type: 'email_error', level: 'error', message: `Resend ${res.status}: ${txt.slice(0, 300)}`, isTest });
+    }
+  };
+
+  try {
+    const tasks = [];
+    if (draft.host_email) {
+      tasks.push(sendOne(
+        draft.host_email,
+        isEn ? `[${folio}] Host instructions — Mexico Invitation Letter` : `[${folio}] Instrucciones para el anfitrión — Carta de Invitación`,
+        hostHtml
+      ));
+    }
+    if (draft.guest_email) {
+      tasks.push(sendOne(
+        draft.guest_email,
+        isEn ? `[${folio}] Your Mexico trip summary & reminders` : `[${folio}] Tu resumen de viaje y recordatorios para México`,
+        guestHtml
+      ));
+    }
+    await Promise.all(tasks);
+  } catch (err) {
+    await logEvent(env, { folio, type: 'email_error', level: 'error', message: String(err?.message || err), isTest });
+  }
+}
+
 async function purgeExpired(env) {
   const now = Date.now();
   await env.DB.prepare('DELETE FROM drafts_temp WHERE expires_at <= ?').bind(now).run();
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const BASE_PATH = '/apps/carta-invitacion-mexico';
     const isUnderBase = url.pathname === BASE_PATH || url.pathname.startsWith(BASE_PATH + '/');
@@ -254,37 +459,10 @@ export default {
       }
 
       const lang = ALLOWED_LANGS.has(body.lang) ? body.lang : 'es';
-      const rawIata = String(body.airportIata || '').toUpperCase().trim();
-      const airportIata = VALID_IATAS.has(rawIata) ? rawIata : null;
-
-      const f = body.fields || {};
-      const dateIn = String(f.dateIn || '');
-      const dateOut = String(f.dateOut || '');
-      if (dateIn && !isValidIsoDate(dateIn)) return jsonResponse({ ok: false, error: 'Fecha de llegada inválida.' }, 400);
-      if (dateOut && !isValidIsoDate(dateOut)) return jsonResponse({ ok: false, error: 'Fecha de salida inválida.' }, 400);
-
-      const sanitized = {
-        hostName: cleanText(f.hostName, 80),
-        hostNat: cleanText(f.hostNat, 40),
-        hostIdType: cleanText(f.hostIdType, 50),
-        hostIdNum: cleanId(f.hostIdNum, 30),
-        hostJob: cleanText(f.hostJob, 60),
-        hostAddress: cleanText(f.hostAddress, 200),
-        hostPhone: cleanPhone(f.hostPhone, 22),
-        guestName: cleanText(f.guestName, 80),
-        guestNat: cleanText(f.guestNat, 40),
-        guestPassport: cleanId(f.guestPassport, 25),
-        guestDob: isValidIsoDate(f.guestDob) ? f.guestDob : '',
-        relationType: ALLOWED_RELATIONS.has(f.relationType) ? f.relationType : 'amistad',
-        relation: cleanText(f.relation, 120),
-        airportIata,
-        airportCustom: cleanText(f.airportCustom, 100),
-        dateIn,
-        dateOut,
-        purpose: cleanText(f.purpose, 120),
-        expenses: ALLOWED_EXPENSES.has(f.expenses) ? f.expenses : 'guest',
-        issueCity: cleanText(f.issueCity, 60)
-      };
+      const cleaned = sanitizeFields(body.fields || {}, plan, body.airportIata);
+      if (cleaned.error) {
+        return jsonResponse({ ok: false, error: cleaned.error }, 400);
+      }
 
       const now = Date.now();
       const expiresAt = now + TTL_MS;
@@ -299,10 +477,10 @@ export default {
           await env.DB.batch([
             env.DB.prepare(
               'INSERT INTO folios_ledger (folio, plan, amount_usd, provider, payment_status, lang, airport_iata, is_test, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
-            ).bind(folio, plan, amountUsd, 'none', 'draft', lang, airportIata, isTest, now),
+            ).bind(folio, plan, amountUsd, 'none', 'draft', lang, cleaned.airportIata, isTest, now),
             env.DB.prepare(
               'INSERT INTO drafts_temp (folio, payload_json, host_email, guest_email, expires_at, created_at) VALUES (?, ?, ?, ?, ?, ?)'
-            ).bind(folio, JSON.stringify(sanitized), hostEmail, guestEmail || null, expiresAt, now)
+            ).bind(folio, JSON.stringify(cleaned.data), hostEmail, guestEmail || null, expiresAt, now)
           ]);
           return jsonResponse({ ok: true, folio, expiresAt, plan, amountUsd }, 201);
         } catch (err) {
@@ -332,13 +510,105 @@ export default {
         'SELECT expires_at FROM drafts_temp WHERE folio = ?'
       ).bind(code).first();
 
+      const active = !!draft && draft.expires_at > Date.now();
+      const canEdit = ledger.plan === '15' && ledger.payment_status === 'paid' && active;
+      let editsLeft = 0;
+      if (canEdit) {
+        const cfg = await getAppConfig(env);
+        const used = await getEditsUsed(env, code);
+        editsLeft = Math.max(0, cfg.max_edits - used);
+      }
+
       return jsonResponse({
         ok: true,
         folio: ledger.folio,
         plan: ledger.plan,
         status: ledger.payment_status,
-        active: !!draft && draft.expires_at > Date.now(),
+        active,
+        canEdit,
+        editsLeft,
         expiresAt: draft ? draft.expires_at : null
+      });
+    }
+
+    // 3B. Editar folio por 72 h (solo plan 15 pagado; bloquea únicamente cambio de guestName)
+    if (path.startsWith('/api/folio/') && request.method === 'PUT') {
+      const code = path.replace('/api/folio/', '').trim().toUpperCase();
+      if (!isValidFolioCode(code)) {
+        return jsonResponse({ ok: false, error: 'Formato de folio inválido.' }, 400);
+      }
+
+      let body;
+      try {
+        const raw = await request.text();
+        if (raw.length > 25000) return jsonResponse({ ok: false, error: 'Payload demasiado grande.' }, 413);
+        body = JSON.parse(raw);
+      } catch {
+        return jsonResponse({ ok: false, error: 'JSON inválido.' }, 400);
+      }
+
+      const ledger = await env.DB.prepare(
+        'SELECT folio, plan, payment_status, lang, is_test, identity_lock_name FROM folios_ledger WHERE folio = ?'
+      ).bind(code).first();
+
+      if (!ledger) {
+        return jsonResponse({ ok: false, error: 'Folio no encontrado.' }, 404);
+      }
+      if (ledger.plan !== '15' || ledger.payment_status !== 'paid') {
+        return jsonResponse({ ok: false, error: 'La edición por 72 h está disponible únicamente para el Kit Completo ($15 USD) pagado.' }, 403);
+      }
+
+      const draft = await env.DB.prepare(
+        'SELECT payload_json, expires_at FROM drafts_temp WHERE folio = ?'
+      ).bind(code).first();
+
+      if (!draft || draft.expires_at <= Date.now()) {
+        return jsonResponse({ ok: false, error: 'El folio expiró o fue eliminado.' }, 410);
+      }
+
+      const cfg = await getAppConfig(env);
+      const used = await getEditsUsed(env, code);
+      if (used >= cfg.max_edits) {
+        return jsonResponse({ ok: false, error: `Se alcanzó el límite de ${cfg.max_edits} ediciones para este folio.` }, 429);
+      }
+
+      const prevPayload = JSON.parse(draft.payload_json || '{}');
+      const cleaned = sanitizeFields(body.fields || {}, '15', body.airportIata || prevPayload.airportIata);
+      if (cleaned.error) {
+        return jsonResponse({ ok: false, error: cleaned.error }, 400);
+      }
+
+      // Candado de identidad: bloquea únicamente el cambio de nombre completo del invitado
+      const lockedName = ledger.identity_lock_name || normalizeIdentity(prevPayload.guestName);
+      if (lockedName && normalizeIdentity(cleaned.data.guestName) !== lockedName) {
+        return jsonResponse({
+          ok: false,
+          error: 'No se puede cambiar el nombre de la persona invitada. Para otro viajero, genera una nueva carta.'
+        }, 403);
+      }
+
+      await env.DB.batch([
+        env.DB.prepare('UPDATE drafts_temp SET payload_json = ? WHERE folio = ?')
+          .bind(JSON.stringify(cleaned.data), code),
+        env.DB.prepare('UPDATE folios_ledger SET airport_iata = ? WHERE folio = ?')
+          .bind(cleaned.airportIata, code)
+      ]);
+
+      await logEvent(env, {
+        folio: code,
+        type: 'folio_edited',
+        level: 'info',
+        message: `Edición #${used + 1} de datos del folio (${cleaned.data.paperSize})`,
+        isTest: ledger.is_test
+      });
+
+      return jsonResponse({
+        ok: true,
+        folio: code,
+        updated: true,
+        paperSize: cleaned.data.paperSize,
+        editsLeft: Math.max(0, cfg.max_edits - (used + 1)),
+        expiresAt: draft.expires_at
       });
     }
 
@@ -368,7 +638,8 @@ export default {
           '5': cfg.price_5_usd,
           '15': cfg.price_15_usd
         },
-        stageMode: cfg.stage_mode
+        stageMode: cfg.stage_mode,
+        maxEdits: cfg.max_edits
       });
     }
 
@@ -390,7 +661,7 @@ export default {
       }
 
       const ledger = await env.DB.prepare(
-        'SELECT folio, plan, amount_usd FROM folios_ledger WHERE folio = ?'
+        'SELECT folio, plan, amount_usd, lang FROM folios_ledger WHERE folio = ?'
       ).bind(code).first();
       if (!ledger) {
         return jsonResponse({ ok: false, error: 'Folio no encontrado.' }, 404);
@@ -438,6 +709,10 @@ export default {
         message: `Pago simulado en stage (${ledger.plan} USD: ${ledger.amount_usd})`,
         isTest: 1
       });
+
+      if (ctx?.waitUntil) {
+        ctx.waitUntil(sendDifferentiatedEmails(env, url, { folio: code, plan: ledger.plan, lang: ledger.lang, isTest: 1 }));
+      }
 
       return jsonResponse({
         ok: true,
@@ -559,6 +834,10 @@ export default {
         const session = event.data?.object || {};
         const code = String(session.metadata?.folio || session.client_reference_id || '').trim().toUpperCase();
         if (isValidFolioCode(code) && session.payment_status === 'paid') {
+          const ledger = await env.DB.prepare(
+            'SELECT plan, lang, payment_status FROM folios_ledger WHERE folio = ?'
+          ).bind(code).first();
+
           const draft = await env.DB.prepare(
             'SELECT payload_json FROM drafts_temp WHERE folio = ?'
           ).bind(code).first();
@@ -595,6 +874,10 @@ export default {
             message: `Pago confirmado (${session.amount_total / 100} ${(session.currency || 'usd').toUpperCase()})`,
             isTest
           });
+
+          if (ledger && ledger.payment_status !== 'paid' && ctx?.waitUntil) {
+            ctx.waitUntil(sendDifferentiatedEmails(env, url, { folio: code, plan: ledger.plan, lang: ledger.lang, isTest }));
+          }
         }
       }
 
