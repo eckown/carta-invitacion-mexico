@@ -1041,7 +1041,7 @@
       <div>
         <strong data-i18n="folioLabel">Download reference:</strong>
         <span class="folio-code" id="folioCode">—</span>
-         · 
+         · 
         <span data-i18n="ttlLabel">Auto-deletion in:</span>
         <strong id="ttlCountdown">72:00:00</strong>
       </div>
@@ -2396,16 +2396,26 @@
       $('btnSaveFolioEdits').addEventListener('click', function () {
         var code = ($('folioCode').textContent || '').trim().toUpperCase();
         if (!/^RV-[A-Z2-9]{6,10}$/.test(code)) return;
+
+        var selAirport = $('airport');
+        var selectedOpt = selAirport.options[selAirport.selectedIndex];
+        var airportIata = selectedOpt ? (selectedOpt.getAttribute('data-iata') || '') : '';
+        if (!airportIata && $('airportCode').value.trim().length === 3) {
+          airportIata = $('airportCode').value.trim().toUpperCase();
+        }
+
         var fieldsPayload = {};
         fieldIds.forEach(function (id) { fieldsPayload[id] = $(id).value; });
+        fieldsPayload.paperSize = $('paperSizeSelect').value;
+
         var btn = $('btnSaveFolioEdits');
         btn.disabled = true;
         btn.textContent = 'Saving...';
 
         fetch(API_BASE + '/folio/' + encodeURIComponent(code), {
-          method: 'PATCH',
+          method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ fields: fieldsPayload, paperSize: $('paperSizeSelect').value })
+          body: JSON.stringify({ airportIata: airportIata, fields: fieldsPayload })
         })
           .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
           .then(function (res) {
@@ -2415,7 +2425,7 @@
               alert((res.data && res.data.error) || 'Could not update this reference. Remember the guest name cannot be changed.');
               return;
             }
-            alert('Your changes were saved for reference ' + code + '.');
+            alert('Your changes were saved for reference ' + code + '. Edits left: ' + res.data.editsLeft + '.');
           })
           .catch(function () {
             btn.disabled = false;
@@ -2509,6 +2519,7 @@
 
         var fieldsPayload = {};
         fieldIds.forEach(function (id) { fieldsPayload[id] = $(id).value; });
+        fieldsPayload.paperSize = $('paperSizeSelect').value;
 
         btn.disabled = true;
         alertBox.className = 'alert-pill is-info';
@@ -2526,7 +2537,6 @@
             guestEmail: gEmail,
             lang: currentLang,
             airportIata: airportIata,
-            paperSize: $('paperSizeSelect').value,
             fields: fieldsPayload,
             turnstileToken: turnstileToken
           })
