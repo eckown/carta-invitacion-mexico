@@ -1079,7 +1079,7 @@
 </head>
 <body>
 
-  <header class="app-header" id="appHeader">
+ <header class="app-header" id="appHeader">
     <div class="container header-inner">
       <div class="brand-group">
         <a href="https://rutasviajantes.com/" class="brand-logo-link" title="Rutas Viajantes">
@@ -1108,7 +1108,7 @@
 
   <div class="container notice-bar">
     <div class="notice-box" data-i18n="disclaimerShort">
-      This tool is not legal advice and does not guarantee entry into Mexico by the National Institute of Migration (INM). In this local phase your data stays in your browser only and, online, is auto-deleted after 72 hours (or sooner if deleted manually).
+      This tool is not legal advice and does not guarantee admission into Mexico by the National Institute of Migration (INM). All deliverables are <strong>PDF</strong> only (no editable Word/Docs files). Your data is stored temporarily and automatically deleted after 72 hours (or sooner if deleted manually).
     </div>
   </div>
 
@@ -1133,8 +1133,8 @@
     <div class="plans-compact">
       <div class="plans-bar">
         <div>
-          <span class="plans-bar-label" id="plansHeading" data-i18n="plansHeading">View plans & deliverables (global one-time payment in USD · PDF format)</span>
-          <span class="plans-bar-sub" data-i18n="plansSub">Tap a plan to expand what is included. You can manually delete your data anytime after downloading or paying.</span>
+          <span class="plans-bar-label" id="plansHeading" data-i18n="plansHeading">View PDF plans & deliverables (global one-time payment in USD)</span>
+          <span class="plans-bar-sub" data-i18n="plansSub">Tap a plan to expand what is included. We deliver print- and phone-ready PDF files only (no editable Word/Docs). You can manually delete your data anytime.</span>
         </div>
         <div class="plan-tabs" role="tablist" data-i18n-aria="ariaPlanTabs" aria-label="Available plans">
           <button type="button" class="plan-tab-btn" data-plan-tab="free" aria-expanded="false">
@@ -1160,7 +1160,7 @@
             <ul class="plan-list" id="drawerList"></ul>
             <div class="trust-badges">
               <span class="trust-pill" data-i18n="badgeOneTime">Global one-time USD payment</span>
-              <span class="trust-pill" data-i18n="badgeInstant">Instant PDF delivery</span>
+              <span class="trust-pill" data-i18n="badgeInstant">PDF files only</span>
               <span class="trust-pill" data-i18n="badgeAutoDel">Manual or 72 h auto-delete</span>
             </div>
           </div>
@@ -1171,7 +1171,7 @@
           </div>
         </div>
         <div class="payments-strip">
-          <span data-i18n="payInfo">One-time USD charge (your bank or PayPal converts to your local currency; sent automatically to host & guest):</span>
+          <span data-i18n="payInfo">One-time USD charge (your bank or payment provider converts to your local currency):</span>
           <div class="pay-methods">
             <span class="pay-chip">Visa</span>
             <span class="pay-chip">Mastercard</span>
@@ -1461,8 +1461,8 @@
               <h3 id="enLockTitle">English Reference Copy</h3>
               <p id="enLockDesc">Unlock a short English summary in the $5 USD plan, or the full word-for-word mirror copy in the $15 USD Full Entry Kit.</p>
               <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
-                <button type="button" class="btn btn-sm" id="btnUnlockEn5">Get Summary ($5)</button>
-                <button type="button" class="btn btn-primary btn-sm" id="btnUnlockEn15">Unlock Full ($15)</button>
+                <button type="button" class="btn btn-sm" id="btnUnlockEn5">Get Summary ($5 USD)</button>
+                <button type="button" class="btn btn-primary btn-sm" id="btnUnlockEn15">Unlock Full ($15 USD)</button>
               </div>
             </div>
           </div>
@@ -1522,12 +1522,12 @@
         </div>
       </div>
 
-      <!-- SLIDE 3: Flight Summary Pocket Card (ALWAYS CLEAR, download only in $15) -->
+      <!-- SLIDE 3: Flight Summary Pocket Card (partial preview with lock gate; full unlock & download only in $15 USD) -->
       <div class="carousel-slide" data-slide="pocket" id="slidePocket">
         <div class="pocket-sheet">
           <div class="pocket-ribbon" id="pocketRibbon">
-            <span><strong>Preview included in $15 USD Kit</strong> — not downloadable on Free or $5 USD.</span>
-            <button type="button" class="btn btn-primary btn-sm" id="btnBuyPocket15">Get $15 Kit</button>
+            <span><strong>Partial preview ($15 USD Kit)</strong> — full unlock and PDF download only in $15 USD.</span>
+            <button type="button" class="btn btn-primary btn-sm" id="btnBuyPocket15">Get $15 USD Kit</button>
           </div>
 
           <div class="pocket-card-frame">
@@ -1584,13 +1584,11 @@
             <div class="pocket-tip">
               Tip: Save this PDF offline on your phone so your answers match your signed Spanish letter at the INM counter.
             </div>
-            
             <div class="pocket-blur-gate" id="pocketBlurGate">
-  <h4>Pocket Card Preview Locked</h4>
-  <p>Unlock all your key trip details and the offline-ready PDF download with the $15 USD Complete Kit.</p>
-  <button type="button" class="btn btn-primary btn-sm" id="btnUnlockPocketGate">Unlock ($15 USD)</button>
-</div>
-            
+              <h4>Pocket Card Preview Locked</h4>
+              <p>Unlock all your key trip details and the offline-ready PDF download with the $15 USD Full Entry Kit.</p>
+              <button type="button" class="btn btn-primary btn-sm" id="btnUnlockPocketGate">Unlock ($15 USD)</button>
+            </div>
           </div>
         </div>
       </div>
@@ -1612,16 +1610,16 @@
           <summary data-i18n="f1Q">What do I receive in each plan (Free, $5 USD, and $15 USD)?</summary>
           <div class="faq-body" data-i18n-html="f1A">
             <ul>
-              <li><strong>Free:</strong> live preview, validations, interactive checklist, clear preview of the Pocket Card, watermarked PDF draft, and instant manual data deletion.</li>
-              <li><strong>$5 USD (one-time payment):</strong> clean PDF without watermark, Letter/A4 paper size selector, embedded host digital signature, legal basis document, short English summary, and instant manual deletion.</li>
-              <li><strong>$15 USD (one-time payment):</strong> everything in the $5 USD plan, plus the full English mirror copy, downloadable Flight Summary pocket card PDF, brief immigration FAQ guide, differentiated host/guest emails with dual calendar reminders (48 h before arrival + departure date), and 72-hour editing locked only to the guest’s full name.</li>
+              <li><strong>Free:</strong> live preview, validations, interactive checklist, partial preview of the Flight Summary Pocket Card, watermarked PDF draft, and instant manual data deletion.</li>
+              <li><strong>$5 USD (one-time payment):</strong> clean PDF without watermark, Letter/A4 paper size selector, embedded host digital signature, legal basis document, short English summary, differentiated host and guest emails, and instant manual deletion.</li>
+              <li><strong>$15 USD (one-time payment):</strong> everything in the $5 USD plan, plus the full English mirror copy, full and downloadable Flight Summary Pocket Card PDF, brief immigration FAQ guide, differentiated host/guest emails with dual calendar reminders (48 h before arrival + departure date), and 72-hour editing (max 5 edits) locked only to the guest’s full name.</li>
             </ul>
           </div>
         </details>
 
         <details class="faq-item">
           <summary data-i18n="f2Q">What is the Flight Summary pocket card for?</summary>
-          <div class="faq-body" data-i18n-html="f2A">It is a compact 1-page PDF designed for your phone screen or printing. It displays your exact key details from the letter (host name, Mexico phone, full address, travel dates, relationship, and passport number) so you can answer INM screening questions calmly and without contradictions. You can preview it clearly in the carousel at $0; downloading it is included in the $15 USD plan.</div>
+          <div class="faq-body" data-i18n-html="f2A">It is a compact 1-page PDF designed for your phone screen or printing. It displays your exact key details from the letter (host name, Mexico phone, full address, travel dates, relationship, and passport number) so you can answer INM screening questions calmly and without contradictions. You can view a partial preview in the carousel at $0; unlocking all your details and downloading it as a PDF are included in the $15 USD Full Entry Kit.</div>
         </details>
 
         <details class="faq-item">
@@ -1631,7 +1629,7 @@
 
         <details class="faq-item">
           <summary data-i18n="f4Q">How does 72-hour editing work in the $15 USD plan?</summary>
-          <div class="faq-body" data-i18n-html="f4A">All deliverables are delivered exclusively as ready-to-use PDFs. If your arrival/departure dates, address, phone number, purpose, or other details change after purchasing the $15 USD plan, you can open your reference link within 72 hours, edit those fields, and regenerate your PDFs at no extra cost. Only the guest’s full name stays locked to prevent misuse for a different traveler.</div>
+          <div class="faq-body" data-i18n-html="f4A">All deliverables are delivered exclusively as ready-to-use PDFs (no editable Word/Docs files). If your arrival/departure dates, address, phone number, purpose, passport number (typos), paper size, or other details change after purchasing the $15 USD plan, you can open your reference link within 72 hours (up to 5 edits), update those fields, and regenerate your PDFs at no extra cost. Only the guest’s full name stays locked to prevent misuse for a different traveler.</div>
         </details>
 
         <details class="faq-item">
@@ -1714,7 +1712,7 @@
 
       <div class="sample-box">
         <h4>2. Flight Summary Pocket Card (PDF)</h4>
-        <p style="margin:0; font-size:0.82rem; color:var(--rv-secondary);">Preview it live right now in <strong>Slide 3 (Pocket Card)</strong> of the preview carousel — optimized for phone screens and offline access.</p>
+        <p style="margin:0; font-size:0.82rem; color:var(--rv-secondary);">See a partial live preview right now in <strong>Slide 3 (Pocket Card)</strong> of the preview carousel; the full unlocked PDF is optimized for phone screens and offline access.</p>
       </div>
 
       <div class="sample-box">
@@ -1775,8 +1773,8 @@
       </div>
     </div>
   </div>
-
-  <script>
+  
+<script>
     (function () {
       'use strict';
 
@@ -1791,11 +1789,52 @@
       var activePaidPlan = null; // null | '5' | '15'
       var slides = ['es', 'en', 'pocket'];
       var currentSlideIndex = 0;
+      var airportsLoaded = false;
+      var pendingAirportValue = '';
 
       function $(id) { return document.getElementById(id); }
 
       function fmtPrice(planKey) {
         return '$' + dynamicPrices[planKey] + ' USD';
+      }
+
+      function syncEnBanner(plan) {
+        var enBanner = $('enBannerText');
+        if (!enBanner) return;
+        if (plan === '5') {
+          enBanner.innerHTML = '<strong>Short English Summary (' + fmtPrice('5') + ' plan).</strong> The official document presented to INM is the Spanish letter.';
+        } else if (plan === '15') {
+          enBanner.innerHTML = '<strong>Translation for reference only (Full Mirror Copy).</strong> The official document presented at Mexican airports is the Spanish letter.';
+        } else {
+          enBanner.innerHTML = '<strong>Translation for reference only.</strong> The official document presented at Mexican airports is the Spanish letter.';
+        }
+      }
+
+      function syncPocketRibbon(plan) {
+        var pocketRibbon = $('pocketRibbon');
+        if (!pocketRibbon) return;
+        var p15 = fmtPrice('15');
+        if (plan === '15') {
+          pocketRibbon.classList.add('is-unlocked');
+          pocketRibbon.innerHTML = '<span><strong>Unlocked in your Full Entry Kit.</strong> Use “Print / Save active PDF” below to save it offline on your phone.</span>';
+          return;
+        }
+        pocketRibbon.classList.remove('is-unlocked');
+        if (plan === '5') {
+          pocketRibbon.innerHTML = '<span><strong>Partial preview (included in ' + p15 + ' Kit)</strong> — upgrade to unlock all details and download the PDF.</span><button type="button" class="btn btn-primary btn-sm" id="btnBuyPocket15">Get ' + p15 + ' Kit</button>';
+        } else {
+          pocketRibbon.innerHTML = '<span><strong>Partial preview (' + p15 + ' Kit)</strong> — full unlock and PDF download only in ' + p15 + '.</span><button type="button" class="btn btn-primary btn-sm" id="btnBuyPocket15">Get ' + p15 + ' Kit</button>';
+        }
+        var buyBtn = $('btnBuyPocket15');
+        if (buyBtn) buyBtn.addEventListener('click', function () { openCheckoutModal('15'); });
+      }
+
+      function updatePrintButtonVisibility() {
+        var printRow = $('printActionRow');
+        if (!printRow) return;
+        var currentSlide = slides[currentSlideIndex];
+        var canPrint = (activePaidPlan === '15') || (activePaidPlan === '5' && currentSlide !== 'pocket');
+        printRow.style.display = canPrint ? 'flex' : 'none';
       }
 
       function applyDynamicPrices() {
@@ -1807,14 +1846,18 @@
         if ($('sampleBuyBtn')) $('sampleBuyBtn').textContent = 'Choose Full Kit (' + p15 + ')';
         if ($('btnUnlockEn5')) $('btnUnlockEn5').textContent = 'Get Summary (' + p5 + ')';
         if ($('btnUnlockEn15')) $('btnUnlockEn15').textContent = 'Unlock Full (' + p15 + ')';
-        if ($('btnBuyPocket15')) $('btnBuyPocket15').textContent = 'Get ' + p15 + ' Kit';
+        if ($('enLockDesc')) $('enLockDesc').textContent = 'Unlock a short English summary in the ' + p5 + ' plan, or the full word-for-word mirror copy in the ' + p15 + ' Full Entry Kit.';
+        if ($('btnUnlockPocketGate')) $('btnUnlockPocketGate').textContent = 'Unlock (' + p15 + ')';
 
+        planContent.free.items[2] = 'Partial live preview of the Flight Summary pocket card (full unlock in ' + p15 + ')';
         planContent['5'].title = 'Clean Letter — ' + p5 + ' (global one-time)';
         planContent['5'].cta = 'Choose Clean Letter (' + p5 + ')';
         planContent['15'].title = 'Full Entry Kit — ' + p15 + ' (global one-time)';
         planContent['15'].cta = 'Choose Full Kit (' + p15 + ')';
         planContent['15'].items[0] = 'Everything in ' + p5 + ' (clean PDF + Letter/A4 + signature + legal basis)';
 
+        syncEnBanner(activePaidPlan);
+        syncPocketRibbon(activePaidPlan);
         if (activePlanTab) renderPlanDrawer();
       }
 
@@ -1849,6 +1892,7 @@
           btn.classList.toggle('is-active', btn.getAttribute('data-slide-btn') === key);
         });
         $('previewSlideTitle').textContent = slideTitles[key] || '';
+        updatePrintButtonVisibility();
       }
 
       document.querySelectorAll('[data-slide-btn]').forEach(function (btn) {
@@ -1918,11 +1962,18 @@
         otherOpt.textContent = 'Other international airport';
         sel.appendChild(otherOpt);
 
-        if (currentVal && Array.prototype.some.call(sel.options, function (o) { return o.value === currentVal; })) {
-          sel.value = currentVal;
+        airportsLoaded = true;
+        var targetVal = pendingAirportValue || currentVal;
+        var draftCode = $('airportCode').value.trim().toUpperCase();
+
+        if (targetVal && Array.prototype.some.call(sel.options, function (o) { return o.value === targetVal; })) {
+          sel.value = targetVal;
+        } else if (draftCode.length === 3 && iataMap[draftCode]) {
+          sel.value = iataMap[draftCode];
         } else if (iataMap.MEX) {
           sel.value = iataMap.MEX;
         }
+        pendingAirportValue = '';
         updatePreview();
       }
 
@@ -1944,7 +1995,7 @@
           items: [
             'Live preview + date & stay length validations',
             'Interactive supporting documents checklist',
-            'Clear live preview of the Flight Summary pocket card (view only)',
+            'Partial live preview of the Flight Summary pocket card (full unlock in $15 USD)',
             'Watermarked PDF draft download',
             'Instant manual deletion of your reference and data (plus 72 h auto-deletion)'
           ],
@@ -1958,6 +2009,7 @@
             'Paper size selector (Letter / A4)',
             'Legal basis document used for the letter structure',
             'Short English summary of the letter',
+            'Differentiated host & guest emails',
             'Instant manual deletion after download/payment (plus 72 h auto-deletion)'
           ],
           cta: 'Choose Clean Letter ($5 USD)'
@@ -1971,7 +2023,7 @@
             'Flight Summary Pocket Card PDF (phone & print ready)',
             'Brief immigration FAQ guide (common INM questions)',
             'Differentiated host/guest emails with dual calendar reminders (48 h before arrival + departure date)',
-            '72-hour editing (dates, address, purpose, etc. — locked only to guest name)',
+            '72-hour editing (dates, address, purpose, etc. — max 5 edits, locked only to guest name)',
             'Instant manual deletion at any time from your email or reference code'
           ],
           cta: 'Choose Full Kit ($15 USD)'
@@ -2029,13 +2081,15 @@
 
       $('btnUnlockEn5').addEventListener('click', function () { openCheckoutModal('5'); });
       $('btnUnlockEn15').addEventListener('click', function () { openCheckoutModal('15'); });
-      $('btnBuyPocket15').addEventListener('click', function () { openCheckoutModal('15'); });
+      if ($('btnBuyPocket15')) {
+        $('btnBuyPocket15').addEventListener('click', function () { openCheckoutModal('15'); });
+      }
       var btnUnlockPocketGate = $('btnUnlockPocketGate');
-if (btnUnlockPocketGate) {
-  btnUnlockPocketGate.addEventListener('click', function () {
-    openCheckoutModal('15');
-  });
-}
+      if (btnUnlockPocketGate) {
+        btnUnlockPocketGate.addEventListener('click', function () {
+          openCheckoutModal('15');
+        });
+      }
 
       function formatSpanishDate(iso) {
         if (!iso) return '';
@@ -2106,10 +2160,16 @@ if (btnUnlockPocketGate) {
         $('airportCode').value = code;
         if (code.length === 3) {
           if (iataMap[code]) {
-            $('airport').value = iataMap[code];
+            if (airportsLoaded) {
+              $('airport').value = iataMap[code];
+              pendingAirportValue = '';
+            } else {
+              pendingAirportValue = iataMap[code];
+            }
             $('airportCustomWrap').style.display = 'none';
           } else {
             $('airport').value = 'Otro';
+            pendingAirportValue = 'Otro';
             $('airportCustomWrap').style.display = '';
           }
           updatePreview();
@@ -2123,11 +2183,12 @@ if (btnUnlockPocketGate) {
         $('pvDate').textContent = city + ', a ' + formatSpanishDate(todayIso) + '.';
         $('pvEnDate').textContent = city + ', ' + formatEnglishDate(todayIso) + '.';
 
-        var isOtherAirport = $('airport').value === 'Otro';
+        var activeAirportVal = (!airportsLoaded && pendingAirportValue) ? pendingAirportValue : $('airport').value;
+        var isOtherAirport = activeAirportVal === 'Otro';
         $('airportCustomWrap').style.display = isOtherAirport ? '' : 'none';
         var airportText = isOtherAirport
           ? ($('airportCustom').value.trim() || '[Aeropuerto de llegada en México]')
-          : $('airport').value;
+          : activeAirportVal;
         $('pvAirport').textContent = airportText;
         $('pvEnAirport').textContent = airportText;
 
@@ -2188,7 +2249,7 @@ if (btnUnlockPocketGate) {
           $('pvExpenses').textContent = 'Manifiesto que cubriré los gastos de hospedaje, alimentación y manutención durante su estancia en México.';
           expEnText = 'I confirm that I will cover lodging, meals, and living expenses during their stay in Mexico.';
         } else if (exp === 'shared') {
-          $('pvExpenses').textContent = 'Brindará hospedaje en mi domicilio, mientras que los demás gastos de viaje y traslado serán cubiertos de forma compartida o por la persona invitada.';
+          $('pvExpenses').textContent = 'Brindaré hospedaje en mi domicilio, mientras que los demás gastos de viaje y traslado serán cubiertos de forma compartida o por la persona invitada.';
           expEnText = 'I will provide lodging at my residence, while remaining travel expenses will be shared or covered by the guest.';
         } else {
           $('pvExpenses').textContent = 'La persona invitada cubrirá sus propios gastos de viaje y manutención durante su estancia en México.';
@@ -2199,9 +2260,15 @@ if (btnUnlockPocketGate) {
         $('pvSigId').textContent = hostIdTypeVal + ': ' + (hostIdNumVal.trim() || '—');
 
         /* Slide 2: English Copy */
+        var idTypeEnMap = {
+          'Credencial para votar (INE)': 'Mexican Voter ID (INE)',
+          'Pasaporte mexicano': 'Mexican passport',
+          'Tarjeta de Residente Permanente': 'Permanent Resident Card',
+          'Tarjeta de Residente Temporal': 'Temporary Resident Card'
+        };
         setPreviewValue('pvEnHostName', hostNameVal, '[Host name]');
         setPreviewValue('pvEnHostNat', hostNatVal, '[Nationality]');
-        $('pvEnHostIdType').textContent = hostIdTypeVal;
+        $('pvEnHostIdType').textContent = idTypeEnMap[hostIdTypeVal] || hostIdTypeVal;
         setPreviewValue('pvEnHostIdNum', hostIdNumVal, '[ID number]');
         $('pvEnHostJobWrap').textContent = hostJobVal.trim() ? ', occupation ' + hostJobVal.trim() : '';
         setPreviewValue('pvEnHostAddress', hostAddrVal, '[Full address in Mexico]');
@@ -2232,7 +2299,7 @@ if (btnUnlockPocketGate) {
         $('pvEnSumOut').textContent = dOut ? formatEnglishDate(dOut) : '—';
         $('pvEnSumAddr').textContent = hostAddrVal.trim() || '—';
 
-        /* Slide 3: Pocket Card (always clear) */
+        /* Slide 3: Pocket Card (partial preview with gate until $15 USD) */
         $('pkGuestName').textContent = guestNameVal.trim() || '[Guest name]';
         $('pkPassport').textContent = guestPassVal.trim() || '—';
         $('pkRelation').textContent = relTextEn || '—';
@@ -2280,6 +2347,8 @@ if (btnUnlockPocketGate) {
           var t1 = new Date(dIn + 'T00:00:00');
           var t2 = new Date(dOut + 'T00:00:00');
           var days = Math.round((t2 - t1) / 86400000);
+          var dayLabelEs = days === 1 ? '1 día de estancia' : days + ' días de estancia';
+          var dayLabelEn = days === 1 ? '1 day' : days + ' days';
           if (days <= 0) {
             alertEl.className = 'alert-pill is-err';
             alertEl.textContent = 'Error: departure date must be after arrival date.';
@@ -2287,19 +2356,19 @@ if (btnUnlockPocketGate) {
             $('dateOut').classList.add('is-invalid');
           } else if (days > 180) {
             alertEl.className = 'alert-pill is-warn';
-            alertEl.textContent = 'Warning: your stay is ' + days + ' days, exceeding the usual 180-day limit for visitors without work authorization.';
-            daysBadge.textContent = days + ' days';
-            $('pvDaysText').textContent = ' (' + days + ' días de estancia)';
-            $('pvEnDaysText').textContent = ' (' + days + ' days)';
-            $('pvEnSumDays').textContent = ' (' + days + ' days)';
+            alertEl.textContent = 'Warning: your stay is ' + dayLabelEn + ', exceeding the usual 180-day limit for visitors without work authorization.';
+            daysBadge.textContent = dayLabelEn;
+            $('pvDaysText').textContent = ' (' + dayLabelEs + ')';
+            $('pvEnDaysText').textContent = ' (' + dayLabelEn + ')';
+            $('pvEnSumDays').textContent = ' (' + dayLabelEn + ')';
             $('dateOut').classList.remove('is-invalid');
           } else {
             alertEl.className = 'alert-pill is-ok';
-            alertEl.textContent = 'Valid stay length: ' + days + ' days (within the usual 180-day limit).';
-            daysBadge.textContent = days + ' days';
-            $('pvDaysText').textContent = ' (' + days + ' días de estancia)';
-            $('pvEnDaysText').textContent = ' (' + days + ' days)';
-            $('pvEnSumDays').textContent = ' (' + days + ' days)';
+            alertEl.textContent = 'Valid stay length: ' + dayLabelEn + ' (within the usual 180-day limit).';
+            daysBadge.textContent = dayLabelEn;
+            $('pvDaysText').textContent = ' (' + dayLabelEs + ')';
+            $('pvEnDaysText').textContent = ' (' + dayLabelEn + ')';
+            $('pvEnSumDays').textContent = ' (' + dayLabelEn + ')';
             $('dateOut').classList.remove('is-invalid');
           }
         } else {
@@ -2311,7 +2380,13 @@ if (btnUnlockPocketGate) {
 
       function saveDraft() {
         var data = { lang: currentLang, fields: {}, checks: {} };
-        fieldIds.forEach(function (id) { data.fields[id] = $(id).value; });
+        fieldIds.forEach(function (id) {
+          if (id === 'airport' && !airportsLoaded && pendingAirportValue) {
+            data.fields[id] = pendingAirportValue;
+          } else {
+            data.fields[id] = $(id).value;
+          }
+        });
         document.querySelectorAll('.chk-annex').forEach(function (c) { data.checks[c.id] = c.checked; });
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (e) {}
       }
@@ -2323,7 +2398,12 @@ if (btnUnlockPocketGate) {
           var data = JSON.parse(raw);
           if (data.fields) {
             fieldIds.forEach(function (id) {
-              if (data.fields[id] !== undefined) $(id).value = data.fields[id];
+              if (data.fields[id] !== undefined) {
+                if (id === 'airport' && !airportsLoaded) {
+                  pendingAirportValue = data.fields[id];
+                }
+                $(id).value = data.fields[id];
+              }
             });
           }
           if (data.checks) {
@@ -2351,7 +2431,12 @@ if (btnUnlockPocketGate) {
         $('relationType').value = 'pareja';
         $('relation').value = 'Pareja (2 años de relación)';
         $('airportCode').value = 'GDL';
-        $('airport').value = iataMap.GDL;
+        if (airportsLoaded) {
+          $('airport').value = iataMap.GDL;
+          pendingAirportValue = '';
+        } else {
+          pendingAirportValue = iataMap.GDL;
+        }
         $('airportCustomWrap').style.display = 'none';
         $('dateIn').value = '2027-01-15';
         $('dateOut').value = '2027-02-02';
@@ -2369,12 +2454,11 @@ if (btnUnlockPocketGate) {
         var enContent = $('enLetterContent');
         var enSummary = $('pvEnSummaryOnly');
         var enFull = $('pvEnFullBody');
-        var enBanner = $('enBannerText');
         var slideEn = $('slideEn');
         var slidePocket = $('slidePocket');
-        var pocketRibbon = $('pocketRibbon');
-        var printRow = $('printActionRow');
         var pocketFrame = document.querySelector('.pocket-card-frame');
+        var btnSaveEdits = $('btnSaveFolioEdits');
+
         if (pocketFrame) {
           pocketFrame.classList.toggle('is-unlocked', plan === '15');
         }
@@ -2382,7 +2466,6 @@ if (btnUnlockPocketGate) {
         if (plan === '5' || plan === '15') {
           $('letterSheet').classList.add('is-paid');
           paperSel.disabled = false;
-          printRow.style.display = 'flex';
           enOverlay.style.display = 'none';
           enContent.classList.remove('lock-blur');
           slideEn.classList.add('is-printable');
@@ -2391,7 +2474,6 @@ if (btnUnlockPocketGate) {
           paperSel.disabled = true;
           paperSel.value = 'letter';
           $('dynamicPageStyle').textContent = '@page { size: letter; margin: 12mm; }';
-          printRow.style.display = 'none';
           enOverlay.style.display = 'flex';
           enContent.classList.add('lock-blur');
           slideEn.classList.remove('is-printable');
@@ -2400,38 +2482,33 @@ if (btnUnlockPocketGate) {
         if (plan === '5') {
           enSummary.style.display = 'block';
           enFull.style.display = 'none';
-          enBanner.innerHTML = '<strong>Short English Summary ($5 USD plan).</strong> The official document presented to INM is the Spanish letter.';
           slidePocket.classList.remove('is-printable');
-          pocketRibbon.classList.remove('is-unlocked');
-          pocketRibbon.innerHTML = '<span><strong>Preview included in ' + fmtPrice('15') + ' Kit</strong> — upgrade to download Pocket Card PDF.</span><button type="button" class="btn btn-primary btn-sm" id="btnBuyPocket15">Get ' + fmtPrice('15') + ' Kit</button>';
-          if ($('btnBuyPocket15')) $('btnBuyPocket15').addEventListener('click', function () { openCheckoutModal('15'); });
           $('guestName').readOnly = false;
           $('guestNameLockHint').style.display = 'none';
-          $('btnSaveFolioEdits').style.display = 'none';
+          if (btnSaveEdits) btnSaveEdits.style.display = 'none';
         } else if (plan === '15') {
           enSummary.style.display = 'none';
           enFull.style.display = 'block';
-          enBanner.innerHTML = '<strong>Translation for reference only (Full Mirror Copy).</strong> The official document presented at Mexican airports is the Spanish letter.';
           slidePocket.classList.add('is-printable');
-          pocketRibbon.classList.add('is-unlocked');
-          pocketRibbon.innerHTML = '<span><strong>Unlocked in your Full Entry Kit.</strong> Use “Print / Save active PDF” below to save it offline on your phone.</span>';
           $('guestName').readOnly = true;
           $('guestNameLockHint').style.display = 'block';
-          $('btnSaveFolioEdits').style.display = '';
+          if (btnSaveEdits) btnSaveEdits.style.display = '';
         } else {
           enSummary.style.display = 'none';
           enFull.style.display = 'block';
           slidePocket.classList.remove('is-printable');
-          pocketRibbon.classList.remove('is-unlocked');
-          pocketRibbon.innerHTML = '<span><strong>Preview included in ' + fmtPrice('15') + ' Kit</strong> — not downloadable on Free or ' + fmtPrice('5') + '.</span><button type="button" class="btn btn-primary btn-sm" id="btnBuyPocket15">Get ' + fmtPrice('15') + ' Kit</button>';
-          if ($('btnBuyPocket15')) $('btnBuyPocket15').addEventListener('click', function () { openCheckoutModal('15'); });
           $('guestName').readOnly = false;
           $('guestNameLockHint').style.display = 'none';
-          $('btnSaveFolioEdits').style.display = 'none';
+          if (btnSaveEdits) btnSaveEdits.style.display = 'none';
         }
+
+        syncEnBanner(plan);
+        syncPocketRibbon(plan);
+        updatePrintButtonVisibility();
       }
 
       function clearAll() {
+        pendingAirportValue = '';
         fieldIds.forEach(function (id) {
           var el = $(id);
           if (el.tagName === 'SELECT') el.selectedIndex = 0;
@@ -2446,6 +2523,7 @@ if (btnUnlockPocketGate) {
         } catch (e) {}
         $('folioBanner').classList.remove('is-visible');
         $('folioModalActions').style.display = 'none';
+        if ($('checkoutConfirmBtn')) $('checkoutConfirmBtn').disabled = false;
         applyPlanEntitlements(null);
         if (ttlTimer) clearInterval(ttlTimer);
         updatePreview();
@@ -2486,46 +2564,48 @@ if (btnUnlockPocketGate) {
       });
 
       /* Save 72h edits for $15 USD plan (guestName locked server-side) */
-      $('btnSaveFolioEdits').addEventListener('click', function () {
-        var code = ($('folioCode').textContent || '').trim().toUpperCase();
-        if (!/^RV-[A-Z2-9]{6,10}$/.test(code)) return;
+      var btnSaveFolioEdits = $('btnSaveFolioEdits');
+      if (btnSaveFolioEdits) {
+        btnSaveFolioEdits.addEventListener('click', function () {
+          var code = ($('folioCode').textContent || '').trim().toUpperCase();
+          if (!/^RV-[A-Z2-9]{6,10}$/.test(code)) return;
 
-        var selAirport = $('airport');
-        var selectedOpt = selAirport.options[selAirport.selectedIndex];
-        var airportIata = selectedOpt ? (selectedOpt.getAttribute('data-iata') || '') : '';
-        if (!airportIata && $('airportCode').value.trim().length === 3) {
-          airportIata = $('airportCode').value.trim().toUpperCase();
-        }
+          var selAirport = $('airport');
+          var selectedOpt = selAirport.options[selAirport.selectedIndex];
+          var airportIata = selectedOpt ? (selectedOpt.getAttribute('data-iata') || '') : '';
+          if (!airportIata && $('airportCode').value.trim().length === 3) {
+            airportIata = $('airportCode').value.trim().toUpperCase();
+          }
 
-        var fieldsPayload = {};
-        fieldIds.forEach(function (id) { fieldsPayload[id] = $(id).value; });
-        fieldsPayload.paperSize = $('paperSizeSelect').value;
+          var fieldsPayload = {};
+          fieldIds.forEach(function (id) { fieldsPayload[id] = $(id).value; });
+          fieldsPayload.paperSize = $('paperSizeSelect').value;
 
-        var btn = $('btnSaveFolioEdits');
-        btn.disabled = true;
-        btn.textContent = 'Saving...';
+          btnSaveFolioEdits.disabled = true;
+          btnSaveFolioEdits.textContent = 'Saving...';
 
-        fetch(API_BASE + '/folio/' + encodeURIComponent(code), {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ airportIata: airportIata, fields: fieldsPayload })
-        })
-          .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
-          .then(function (res) {
-            btn.disabled = false;
-            btn.textContent = 'Save updated PDFs';
-            if (!res.ok || !res.data.ok) {
-              alert((res.data && res.data.error) || 'Could not update this reference. Remember the guest name cannot be changed.');
-              return;
-            }
-            alert('Your changes were saved for reference ' + code + '. Edits left: ' + res.data.editsLeft + '.');
+          fetch(API_BASE + '/folio/' + encodeURIComponent(code), {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ airportIata: airportIata, fields: fieldsPayload })
           })
-          .catch(function () {
-            btn.disabled = false;
-            btn.textContent = 'Save updated PDFs';
-            alert('Connection error while saving edits.');
-          });
-      });
+            .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+            .then(function (res) {
+              btnSaveFolioEdits.disabled = false;
+              btnSaveFolioEdits.textContent = 'Save updated PDFs';
+              if (!res.ok || !res.data.ok) {
+                alert((res.data && res.data.error) || 'Could not update this reference. Remember the guest name cannot be changed.');
+                return;
+              }
+              alert('Your changes were saved for reference ' + code + '. Edits left: ' + res.data.editsLeft + '.');
+            })
+            .catch(function () {
+              btnSaveFolioEdits.disabled = false;
+              btnSaveFolioEdits.textContent = 'Save updated PDFs';
+              alert('Connection error while saving edits.');
+            });
+        });
+      }
 
       function startCountdown(expiresAt) {
         if (ttlTimer) clearInterval(ttlTimer);
@@ -2568,11 +2648,11 @@ if (btnUnlockPocketGate) {
           $('checkoutConfirmBtn').textContent = 'Generate reference & download PDF';
         } else if (plan === '5') {
           $('checkoutModalTitle').textContent = 'Clean Letter — ' + fmtPrice('5') + ' (global one-time)';
-          $('checkoutPlanSummary').textContent = 'Includes clean PDF (Letter/A4), digital signature, legal basis document, and short English summary. Your bank or PayPal converts to your local currency.';
+          $('checkoutPlanSummary').textContent = 'Includes clean PDF (Letter/A4), digital signature, legal basis document, short English summary, and differentiated host/guest emails. Your bank or PayPal converts to your local currency.';
           $('checkoutConfirmBtn').textContent = 'Continue to payment (' + fmtPrice('5') + ')';
         } else {
           $('checkoutModalTitle').textContent = 'Full Entry Kit — ' + fmtPrice('15') + ' (global one-time)';
-          $('checkoutPlanSummary').textContent = 'Includes clean PDF (Letter/A4), full English mirror copy, Flight Summary Pocket Card PDF, brief FAQ guide, dual calendar reminders, and 72 h editing locked to the guest name.';
+          $('checkoutPlanSummary').textContent = 'Includes clean PDF (Letter/A4), full English mirror copy, Flight Summary Pocket Card PDF, brief FAQ guide, differentiated host/guest emails, dual calendar reminders, and 72 h editing (max 5 edits, locked to the guest name).';
           $('checkoutConfirmBtn').textContent = 'Continue to payment (' + fmtPrice('15') + ')';
         }
         openModal('checkoutModal');
@@ -2747,6 +2827,7 @@ if (btnUnlockPocketGate) {
             startCountdown(info.expiresAt);
             actionsEl.style.display = 'flex';
             if (info.status === 'paid') applyPlanEntitlements(info.plan);
+            else applyPlanEntitlements(null);
           })
           .catch(function () {
             resEl.className = 'alert-pill is-err';
@@ -2804,10 +2885,14 @@ if (btnUnlockPocketGate) {
       fieldIds.forEach(function (id) {
         if (id === 'airportCode') return;
         $(id).addEventListener('input', function () {
+          if (id === 'airport') pendingAirportValue = '';
           sanitizeField(this);
           updatePreview();
         });
-        $(id).addEventListener('change', updatePreview);
+        $(id).addEventListener('change', function () {
+          if (id === 'airport') pendingAirportValue = '';
+          updatePreview();
+        });
       });
 
       $('folioSearchInput').addEventListener('input', function () { sanitizeField(this); });
