@@ -1314,7 +1314,7 @@
 
       var STORAGE_KEY = 'rv_carta_mx_v1_draft';
       var FOLIO_KEY = 'rv_carta_mx_v1_folio';
-      var currentLang = 'es';
+      var currentLang = 'en';
       var activePlanTab = null;
       var pendingPlan = 'free';
       var ttlTimer = null;
@@ -2275,9 +2275,9 @@ function calcAge(dobIso, refIso) {
   alertBox.className = 'alert-pill is-info';
   alertBox.textContent = currentLang === 'es' ? 'Generando folio seguro...' : 'Generating secure reference...';
 
-  fetch('/api/folio', {
-    var turnstileInput = document.querySelector('[name="cf-turnstile-response"]');
+  var turnstileInput = document.querySelector('[name="cf-turnstile-response"]');
     var turnstileToken = turnstileInput ? turnstileInput.value : '';
+  fetch('/api/folio', {
 
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
