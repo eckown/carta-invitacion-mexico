@@ -18,40 +18,26 @@ const STATIC_PDFS = {
   guiaBreve: 'https://rutasviajantes.com/apps/carta-invitacion-mexico/docs/guia_breve.pdf'
 };
 
-function buildStaticDocsHtml(plan, role, lang = 'es') {
-  const isEn = lang === 'en';
-  const items = [
-    `<li><a href="${escapeHtml(STATIC_PDFS.checklist)}">${isEn ? 'Supporting Documents Checklist (PDF)' : 'Checklist de anexos recomendados (PDF)'}</a></li>`
-  ];
-
-  if (plan === '5' || plan === '15') {
-    items.push(
-      `<li><a href="${escapeHtml(STATIC_PDFS.basesLegales)}">${isEn ? 'Legal Framework & INM Basis (PDF)' : 'Bases legales y fundamentos INM (PDF)'}</a></li>`
-    );
-  }
-
-  if (plan === '15') {
-    items.push(
-      `<li><a href="${escapeHtml(STATIC_PDFS.guiaBreve)}">${isEn ? 'Immigration FAQ Quick Guide (PDF)' : 'Guía breve de preguntas frecuentes migratorias (PDF)'}</a></li>`
-    );
-  }
-
-  const title = role === 'host'
-    ? (isEn ? 'Supporting documents for you (Host):' : 'Documentos de apoyo para ti (Anfitrión):')
-    : (isEn ? 'Supporting documents for your trip (Guest):' : 'Documentos de apoyo para tu viaje (Invitado):');
-
-  return `
-    <p style="margin:16px 0 8px;"><strong>${title}</strong></p>
-    <ul style="margin:0 0 16px;padding-left:18px;">${items.join('')}</ul>
-  `;
-}
-
 const SECURITY_HEADERS = {
   'X-Content-Type-Options': 'nosniff',
   'X-Frame-Options': 'DENY',
   'Referrer-Policy': 'strict-origin-when-cross-origin',
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=()'
 };
+
+const DEFAULT_CONFIG = {
+  price_5_usd: 5,
+  price_15_usd: 15,
+  stage_mode: false,
+  usd_mxn_rate: 20.0,
+  iva_rate: 0.16,
+  resico_rate: 0.01,
+  max_edits: 5
+};
+
+/* =========================================================================
+   UTILIDADES BASE, SEGURIDAD Y SESIÓN FIRMADA
+   ========================================================================= */
 
 function jsonResponse(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -75,15 +61,61 @@ function generateFolio() {
   return 'RV-' + code;
 }
 
-const DEFAULT_CONFIG = {
-  price_5_usd: 5,
-  price_15_usd: 15,
-  stage_mode: false,
-  usd_mxn_rate: 20.0,
-  iva_rate: 0.16,
-  resico_rate: 0.01,
-  max_edits: 5
-};
+function getSessionSecret(env) {
+  return env.SESSION_SECRET || env.STRIPE_WEBHOOK_SECRET || env.ADMIN_SECRET || env.RESEND_API_KEY || '';
+}
+
+async function buildSessionToken(env, folio, expiresAt) {
+  const secret = getSessionSecret(env);
+  if (!secret || !folio || !expiresAt) return '';
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    'raw',
+    enc.encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign']
+  );
+  const sig = await crypto.subtle.sign('HMAC', key, enc.encode(`rv-session:${folio}:${expiresAt}`));
+  return [...new Uint8Array(sig)].map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 32);
+}
+
+async function verifySessionToken(env, folio, expiresAt, provided) {
+  if (!provided || typeof provided !== 'string') return false;
+  const expected = await buildSessionToken(env, folio, expiresAt);
+  if (!expected || provided.length !== expected.length) return false;
+  let diff = 0;
+  for (let i = 0; i < provided.length; i++) {
+    diff |= provided.charCodeAt(i) ^ expected.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
+function emailMatchesDraft(draft, email) {
+  if (!draft || !email) return false;
+  const norm = String(email).trim().toLowerCase();
+  if (!isValidEmail(norm)) return false;
+  if (draft.host_email && draft.host_email.toLowerCase() === norm) return true;
+  if (draft.guest_email && draft.guest_email.toLowerCase() === norm) return true;
+  return false;
+}
+
+function buildDownloadUrls(folio, plan, status, token) {
+  if (!token) return {};
+  const q = `?token=${encodeURIComponent(token)}`;
+  const base = `/apps/carta-invitacion-mexico/api/folio/${encodeURIComponent(folio)}/pdf`;
+  const urls = {};
+  if (plan === 'free' || status === 'paid') {
+    urls.es = `${base}/es${q}`;
+  }
+  if (status === 'paid' && (plan === '5' || plan === '15')) {
+    urls.en = `${base}/en${q}`;
+  }
+  if (status === 'paid' && plan === '15') {
+    urls.pocket = `${base}/pocket${q}`;
+  }
+  return urls;
+}
 
 async function getAppConfig(env) {
   const cfg = { ...DEFAULT_CONFIG };
@@ -97,7 +129,7 @@ async function getAppConfig(env) {
       }
     }
   } catch {
-    // Si falla lectura, usa valores por defecto sin tirar el Worker
+    // Usa valores por defecto si falla la lectura
   }
   return cfg;
 }
@@ -114,7 +146,6 @@ async function verifyStripeSignature(payload, sigHeader, secret) {
   }
   if (!timestamp || signatures.length === 0) return false;
 
-  // Rechaza webhooks con más de 5 minutos de antigüedad
   const age = Math.abs(Math.floor(Date.now() / 1000) - Number(timestamp));
   if (!Number.isFinite(age) || age > 300) return false;
 
@@ -154,7 +185,6 @@ function isAdminAuthorized(request, env) {
   const headerKey = (request.headers.get('X-Admin-Key') || '').trim();
   const provided = bearer || headerKey;
   if (!provided || provided.length !== env.ADMIN_SECRET.length) return false;
-  // Comparación en tiempo constante simple
   let diff = 0;
   for (let i = 0; i < provided.length; i++) {
     diff |= provided.charCodeAt(i) ^ env.ADMIN_SECRET.charCodeAt(i);
@@ -197,11 +227,11 @@ function cleanPhone(val, maxLen = 22) {
 
 function escapeHtml(str) {
   return String(str || '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
+    .replace(/&/g, '&')
+    .replace(/</g, '<')
+    .replace(/>/g, '>')
+    .replace(/"/g, '"')
+    .replace(/'/g, ''');
 }
 
 function isValidEmail(email) {
@@ -256,6 +286,706 @@ function sanitizeFields(f, plan, fallbackAirportIata = null) {
       paperSize
     }
   };
+}
+
+/* =========================================================================
+   GENERADOR PDF 1.4 PURO (CERO DEPENDENCIAS, WINANSI ESPAÑOL/INGLÉS)
+   ========================================================================= */
+
+const WIN_ANSI_MAP = {
+  0x20AC: 0x80, 0x201A: 0x82, 0x0192: 0x83, 0x201E: 0x84, 0x2026: 0x85,
+  0x2020: 0x86, 0x2021: 0x87, 0x02C6: 0x88, 0x2030: 0x89, 0x0160: 0x8A,
+  0x2039: 0x8B, 0x0152: 0x8C, 0x017D: 0x8E, 0x2018: 0x91, 0x2019: 0x92,
+  0x201C: 0x93, 0x201D: 0x94, 0x2022: 0x95, 0x2013: 0x96, 0x2014: 0x97,
+  0x02DC: 0x98, 0x2122: 0x99, 0x0161: 0x9A, 0x203A: 0x9B, 0x0153: 0x9C,
+  0x017E: 0x9E, 0x0178: 0x9F
+};
+
+function toPdfHex(str) {
+  const s = String(str ?? '').replace(/[\r\n\t]+/g, ' ');
+  let hex = '';
+  for (let i = 0; i < s.length; i++) {
+    const code = s.charCodeAt(i);
+    let byte = 0x20;
+    if (code >= 0x20 && code <= 0x7E) {
+      byte = code;
+    } else if (code >= 0xA0 && code <= 0xFF) {
+      byte = code;
+    } else if (code in WIN_ANSI_MAP) {
+      byte = WIN_ANSI_MAP[code];
+    } else {
+      const stripped = s[i].normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      const sc = stripped ? stripped.charCodeAt(0) : 0x20;
+      byte = (sc >= 0x20 && sc <= 0x7E) ? sc : 0x20;
+    }
+    hex += byte.toString(16).padStart(2, '0').toUpperCase();
+  }
+  return '<' + hex + '>';
+}
+
+function estimateTextWidth(text, fontSize, bold = false) {
+  let units = 0;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if ('ilIjt.,:;!|\' '.includes(c)) units += 0.28;
+    else if ('fr()-[]/\\`'.includes(c)) units += 0.35;
+    else if ('mwMW'.includes(c)) units += 0.85;
+    else if ((c >= 'A' && c <= 'Z') || 'ÁÉÍÓÚÑÜ'.includes(c)) units += 0.68;
+    else if (c === '—' || c === '…') units += 0.95;
+    else units += 0.54;
+  }
+  return units * fontSize * (bold ? 1.08 : 1.0);
+}
+
+function wrapText(text, maxWidth, fontSize, bold = false) {
+  const words = String(text ?? '').trim().split(/\s+/).filter(Boolean);
+  if (!words.length) return [''];
+  const lines = [];
+  let current = '';
+  const safeMax = maxWidth * 0.94;
+
+  for (const word of words) {
+    const candidate = current ? `${current} ${word}` : word;
+    if (estimateTextWidth(candidate, fontSize, bold) <= safeMax) {
+      current = candidate;
+    } else {
+      if (current) lines.push(current);
+      if (estimateTextWidth(word, fontSize, bold) <= safeMax) {
+        current = word;
+      } else {
+        let part = '';
+        for (const ch of word) {
+          if (estimateTextWidth(part + ch, fontSize, bold) <= safeMax) part += ch;
+          else {
+            if (part) lines.push(part);
+            part = ch;
+          }
+        }
+        current = part;
+      }
+    }
+  }
+  if (current) lines.push(current);
+  return lines;
+}
+
+class PdfDoc {
+  constructor(width, height) {
+    this.w = width;
+    this.h = height;
+    this.pages = [];
+    this.newPage();
+  }
+
+  newPage() {
+    this.cur = [];
+    this.pages.push(this.cur);
+  }
+
+  _rgb(arr) {
+    return arr.map(v => v.toFixed(3)).join(' ');
+  }
+
+  rect(x, yTop, w, h, { fill = null, stroke = null, lineWidth = 0.75 } = {}) {
+    const yPdf = this.h - yTop - h;
+    if (fill) {
+      this.cur.push(`${this._rgb(fill)} rg ${x.toFixed(2)} ${yPdf.toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re f`);
+    }
+    if (stroke) {
+      this.cur.push(`${this._rgb(stroke)} RG ${lineWidth.toFixed(2)} w ${x.toFixed(2)} ${yPdf.toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re S`);
+    }
+  }
+
+  line(x1, yTop1, x2, yTop2, { color = [0.78, 0.84, 0.82], lineWidth = 0.75 } = {}) {
+    const y1 = this.h - yTop1;
+    const y2 = this.h - yTop2;
+    this.cur.push(`${this._rgb(color)} RG ${lineWidth.toFixed(2)} w ${x1.toFixed(2)} ${y1.toFixed(2)} m ${x2.toFixed(2)} ${y2.toFixed(2)} l S`);
+  }
+
+  text(str, x, yBaselineTop, { size = 10, font = 'F1', color = [0.10, 0.17, 0.15], align = 'left' } = {}) {
+    const s = String(str ?? '');
+    if (!s) return;
+    const bold = font === 'F2';
+    let drawX = x;
+    if (align === 'right') drawX = x - estimateTextWidth(s, size, bold);
+    else if (align === 'center') drawX = x - estimateTextWidth(s, size, bold) / 2;
+    const pdfY = this.h - yBaselineTop;
+    this.cur.push(`BT /${font} ${size.toFixed(2)} Tf ${this._rgb(color)} rg 1 0 0 1 ${drawX.toFixed(2)} ${pdfY.toFixed(2)} Tm ${toPdfHex(s)} Tj ET`);
+  }
+
+  watermark(lines) {
+    const cx = this.w / 2;
+    const cy = this.h / 2;
+    const rad = (32 * Math.PI) / 180;
+    const cos = Math.cos(rad).toFixed(4);
+    const sin = Math.sin(rad).toFixed(4);
+    const nsin = (-Math.sin(rad)).toFixed(4);
+    lines.forEach((ln, idx) => {
+      const tw = estimateTextWidth(ln, 30, true);
+      const offsetY = (idx - (lines.length - 1) / 2) * -38;
+      const rx = cx - (tw / 2) * Math.cos(rad) - offsetY * Math.sin(rad);
+      const ry = cy - (tw / 2) * Math.sin(rad) + offsetY * Math.cos(rad);
+      this.cur.push(`q 0.870 0.930 0.905 rg BT /F2 30 Tf ${cos} ${sin} ${nsin} ${cos} ${rx.toFixed(2)} ${ry.toFixed(2)} Tm ${toPdfHex(ln)} Tj ET Q`);
+    });
+  }
+
+  toBytes() {
+    const enc = new TextEncoder();
+    const objects = [];
+    const addObj = body => {
+      objects.push(body);
+      return objects.length;
+    };
+
+    // Reserve fixed IDs 1..5
+    objects.push(''); // 1 Catalog
+    objects.push(''); // 2 Pages
+    objects[2] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>'; // 3 F1
+    objects[3] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>'; // 4 F2
+    objects[4] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Oblique /Encoding /WinAnsiEncoding >>'; // 5 F3
+
+    const pageIds = [];
+    for (const ops of this.pages) {
+      const streamStr = ops.join('\n');
+      const streamLen = enc.encode(streamStr).length;
+      const contentId = addObj(`<< /Length ${streamLen} >>\nstream\n${streamStr}\nendstream`);
+      const pageId = addObj(
+        `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${this.w.toFixed(2)} ${this.h.toFixed(2)}] ` +
+        `/Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents ${contentId} 0 R >>`
+      );
+      pageIds.push(pageId);
+    }
+
+    objects[0] = '<< /Type /Catalog /Pages 2 0 R >>';
+    objects[1] = `<< /Type /Pages /Kids [${pageIds.map(id => `${id} 0 R`).join(' ')}] /Count ${pageIds.length} >>`;
+
+    const chunks = [];
+    let offset = 0;
+    const push = str => {
+      const b = enc.encode(str);
+      chunks.push(b);
+      offset += b.length;
+    };
+
+    push('%PDF-1.4\n');
+    const offsets = [0];
+    for (let i = 0; i < objects.length; i++) {
+      offsets.push(offset);
+      push(`${i + 1} 0 obj\n${objects[i]}\nendobj\n`);
+    }
+
+    const xrefOffset = offset;
+    push(`xref\n0 ${objects.length + 1}\n`);
+    push('0000000000 65535 f \n');
+    for (let i = 1; i <= objects.length; i++) {
+      push(`${String(offsets[i]).padStart(10, '0')} 00000 n \n`);
+    }
+    push(`trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF\n`);
+
+    const out = new Uint8Array(offset);
+    let pos = 0;
+    for (const c of chunks) {
+      out.set(c, pos);
+      pos += c.length;
+    }
+    return out;
+  }
+}
+
+function bytesToBase64(bytes) {
+  let binary = '';
+  const chunkSize = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+  }
+  return btoa(binary);
+}
+
+function formatDateEs(iso) {
+  if (!isValidIsoDate(iso)) return '';
+  const [y, m, d] = iso.split('-');
+  const months = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  return `${parseInt(d, 10)} de ${months[parseInt(m, 10) - 1]} de ${y}`;
+}
+
+function formatDateEn(iso) {
+  if (!isValidIsoDate(iso)) return '';
+  const [y, m, d] = iso.split('-');
+  const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  return `${months[parseInt(m, 10) - 1]} ${parseInt(d, 10)}, ${y}`;
+}
+
+function getTodayIso() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function calcStayDays(dateIn, dateOut) {
+  if (!isValidIsoDate(dateIn) || !isValidIsoDate(dateOut)) return null;
+  const days = Math.round((new Date(dateOut + 'T00:00:00Z') - new Date(dateIn + 'T00:00:00Z')) / 86400000);
+  return days > 0 ? days : null;
+}
+
+function resolveAirportName(payload, lang = 'es') {
+  if (payload.airportIata) {
+    const found = airportsData.find(a => a.iata === payload.airportIata);
+    if (found && found.nombre) {
+      return lang === 'en'
+        ? `${found.nombre} International Airport (${found.iata})`
+        : `Aeropuerto Internacional de ${found.nombre} (${found.iata})`;
+    }
+    return payload.airportIata;
+  }
+  return payload.airportCustom || (lang === 'en' ? '[Arrival airport in Mexico]' : '[Aeropuerto de llegada en México]');
+}
+
+function getPageDims(paperSize) {
+  return paperSize === 'a4'
+    ? { w: 595.28, h: 841.89 }
+    : { w: 612, h: 792 };
+}
+
+const BRAND_GREEN = [0.0, 0.498, 0.373];
+const TEXT_DARK = [0.10, 0.17, 0.15];
+const TEXT_MUTED = [0.36, 0.44, 0.42];
+const BOX_FILL = [0.949, 0.973, 0.965];
+const BOX_STROKE = [0.788, 0.875, 0.847];
+
+function drawLetterChrome(doc, { folio, isEs, watermark }) {
+  if (watermark) {
+    doc.watermark(['BORRADOR GRATUITO', 'RUTASVIAJANTES.COM']);
+  }
+  doc.rect(0, 0, doc.w, 8, { fill: BRAND_GREEN });
+  doc.text(
+    isEs ? 'RUTAS VIAJANTES · DOCUMENTO DE APOYO (INM)' : 'RUTAS VIAJANTES · REFERENCE TRANSLATION',
+    52,
+    34,
+    { size: 8, font: 'F2', color: BRAND_GREEN }
+  );
+  doc.text(`Folio: ${folio}`, doc.w - 52, 34, { size: 8, font: 'F1', color: TEXT_MUTED, align: 'right' });
+  doc.line(52, 44, doc.w - 52, 44, { color: [0.85, 0.89, 0.88], lineWidth: 0.6 });
+
+  doc.line(52, doc.h - 46, doc.w - 52, doc.h - 46, { color: [0.85, 0.89, 0.88], lineWidth: 0.5 });
+  doc.text(
+    isEs
+      ? `rutasviajantes.com · Documento informativo de apoyo (no sustituye asesoría legal) · Folio ${folio}`
+      : `rutasviajantes.com · Informational reference only (not legal advice) · Folio ${folio}`,
+    doc.w / 2,
+    doc.h - 32,
+    { size: 7.2, font: 'F1', color: TEXT_MUTED, align: 'center' }
+  );
+}
+
+function buildSpanishLetterPdf(payload, folio, { isFree = false } = {}) {
+  const { w, h } = getPageDims(payload.paperSize);
+  const doc = new PdfDoc(w, h);
+  const mX = 52;
+  const maxW = w - mX * 2;
+  drawLetterChrome(doc, { folio, isEs: true, watermark: isFree });
+
+  let y = 70;
+  const checkBreak = need => {
+    if (y + need > h - 68) {
+      doc.newPage();
+      drawLetterChrome(doc, { folio, isEs: true, watermark: isFree });
+      y = 70;
+    }
+  };
+
+  const writePara = (txt, { size = 10.2, lineH = 15, font = 'F1', color = TEXT_DARK, spaceAfter = 10 } = {}) => {
+    const lines = wrapText(txt, maxW, size, font === 'F2');
+    checkBreak(lines.length * lineH + spaceAfter);
+    for (const ln of lines) {
+      doc.text(ln, mX, y, { size, font, color });
+      y += lineH;
+    }
+    y += spaceAfter;
+  };
+
+  const city = payload.issueCity || 'México';
+  doc.text(`${city}, a ${formatDateEs(getTodayIso())}.`, w - mX, y, { size: 9.8, font: 'F1', color: TEXT_MUTED, align: 'right' });
+  y += 28;
+
+  const airportName = resolveAirportName(payload, 'es');
+  writePara('A las autoridades del Instituto Nacional de Migración (INM)', { size: 10.5, font: 'F2', lineH: 14, spaceAfter: 2 });
+  writePara(airportName, { size: 10.2, font: 'F1', lineH: 14, spaceAfter: 2 });
+  writePara('Presente.', { size: 10.2, font: 'F2', lineH: 14, spaceAfter: 16 });
+
+  const jobPart = payload.hostJob ? `, de ocupación ${payload.hostJob}` : '';
+  writePara(
+    `Por medio de la presente, yo, ${payload.hostName || '[Nombre del anfitrión]'}, de nacionalidad ${payload.hostNat || '[Nacionalidad]'}, ` +
+    `identificándome con ${payload.hostIdType || 'identificación oficial'} número ${payload.hostIdNum || '[Núm. ID]'}${jobPart}, ` +
+    `con domicilio en ${payload.hostAddress || '[Domicilio completo en México]'} y teléfono ${payload.hostPhone || '[Teléfono]'}; ` +
+    `emito formalmente la presente carta de invitación a favor de:`
+  );
+
+  const relLabelsEs = { amistad: 'Amistad', pareja: 'Relación sentimental (pareja)', familiar: 'Familiar', negocios: 'Negocios / profesional' };
+  const relText = payload.relation || relLabelsEs[payload.relationType] || '—';
+  const boxRows = [
+    ['Nombre completo:', payload.guestName || '[Nombre del viajero]'],
+    ['Nacionalidad:', payload.guestNat || '[Nacionalidad]'],
+    ['Número de pasaporte:', payload.guestPassport || '[Núm. de pasaporte]']
+  ];
+  if (payload.guestDob) boxRows.push(['Fecha de nacimiento:', formatDateEs(payload.guestDob)]);
+  boxRows.push(['Vínculo con quien invita:', relText]);
+
+  const labelColW = 148;
+  const valMaxW = maxW - labelColW - 26;
+  const wrappedRows = boxRows.map(([lbl, val]) => ({
+    lbl,
+    lines: wrapText(val, valMaxW, 9.8, false)
+  }));
+  const boxH = wrappedRows.reduce((acc, r) => acc + Math.max(1, r.lines.length) * 14 + 3, 20);
+  checkBreak(boxH + 14);
+
+  doc.rect(mX, y - 6, maxW, boxH, { fill: BOX_FILL, stroke: BOX_STROKE, lineWidth: 0.9 });
+  let by = y + 12;
+  for (const r of wrappedRows) {
+    doc.text(r.lbl, mX + 12, by, { size: 9.6, font: 'F2', color: TEXT_DARK });
+    for (const ln of r.lines) {
+      doc.text(ln, mX + 12 + labelColW, by, { size: 9.8, font: 'F1', color: TEXT_DARK });
+      by += 14;
+    }
+    by += 3;
+  }
+  y += boxH + 14;
+
+  const days = calcStayDays(payload.dateIn, payload.dateOut);
+  const daysStr = days ? ` (${days} días de estancia)` : '';
+  writePara(
+    `El motivo de la visita es ${payload.purpose || 'turismo y visita personal, sin realizar actividades remuneradas'}, ` +
+    `ingresando a territorio nacional el día ${payload.dateIn ? formatDateEs(payload.dateIn) : '[Fecha de llegada]'} ` +
+    `y con fecha prevista de salida el día ${payload.dateOut ? formatDateEs(payload.dateOut) : '[Fecha de salida]'}${daysStr}.`
+  );
+
+  let expText = 'La persona invitada cubrirá sus propios gastos de viaje y manutención durante su estancia en México.';
+  if (payload.expenses === 'host') {
+    expText = 'Manifiesto que cubriré los gastos de hospedaje, alimentación y manutención durante su estancia en México.';
+  } else if (payload.expenses === 'shared') {
+    expText = 'Brindaré hospedaje en mi domicilio, mientras que los demás gastos de viaje y traslado serán cubiertos de forma compartida o por la persona invitada.';
+  }
+  writePara(`Durante su estancia, la persona invitada se hospedará en el domicilio señalado en el primer párrafo de este documento. ${expText}`);
+
+  writePara('Asimismo, manifiesto que la persona invitada respetará las disposiciones migratorias vigentes en los Estados Unidos Mexicanos y regresará a su país de origen o destino final dentro del plazo autorizado por la autoridad migratoria.');
+  writePara('Quedo a su entera disposición en los datos de contacto arriba indicados para confirmar cualquier información adicional que sea requerida en el filtro migratorio.', { spaceAfter: 26 });
+
+  checkBreak(108);
+  doc.text('Atentamente,', w / 2, y, { size: 10.2, font: 'F1', color: TEXT_DARK, align: 'center' });
+  y += 46;
+  doc.line(w / 2 - 110, y, w / 2 + 110, y, { color: TEXT_DARK, lineWidth: 0.9 });
+  y += 14;
+  doc.text(payload.hostName || '[Nombre del anfitrión]', w / 2, y, { size: 10.2, font: 'F2', color: TEXT_DARK, align: 'center' });
+  y += 13;
+  doc.text(`${payload.hostIdType || 'ID'}: ${payload.hostIdNum || '—'}`, w / 2, y, { size: 8.8, font: 'F1', color: TEXT_MUTED, align: 'center' });
+  y += 13;
+  doc.text('Firmar con tinta antes de presentar en el filtro migratorio (INM).', w / 2, y, { size: 7.5, font: 'F3', color: TEXT_MUTED, align: 'center' });
+
+  return doc.toBytes();
+}
+
+function buildEnglishLetterPdf(payload, folio, { summaryOnly = false } = {}) {
+  const { w, h } = getPageDims(payload.paperSize);
+  const doc = new PdfDoc(w, h);
+  const mX = 52;
+  const maxW = w - mX * 2;
+  drawLetterChrome(doc, { folio, isEs: false, watermark: false });
+
+  let y = 62;
+  const checkBreak = need => {
+    if (y + need > h - 68) {
+      doc.newPage();
+      drawLetterChrome(doc, { folio, isEs: false, watermark: false });
+      y = 62;
+    }
+  };
+
+  const writePara = (txt, { size = 10.2, lineH = 15, font = 'F1', color = TEXT_DARK, spaceAfter = 10 } = {}) => {
+    const lines = wrapText(txt, maxW, size, font === 'F2');
+    checkBreak(lines.length * lineH + spaceAfter);
+    for (const ln of lines) {
+      doc.text(ln, mX, y, { size, font, color });
+      y += lineH;
+    }
+    y += spaceAfter;
+  };
+
+  // Reference notice banner
+  doc.rect(mX, y - 6, maxW, 30, { fill: [0.996, 0.969, 0.898], stroke: [0.918, 0.776, 0.439], lineWidth: 0.75 });
+  doc.text(
+    'Translation for reference only. The official document presented at Mexican airports is the formal Spanish letter.',
+    mX + 12,
+    y + 12,
+    { size: 8.1, font: 'F2', color: [0.46, 0.30, 0.04] }
+  );
+  y += 42;
+
+  const days = calcStayDays(payload.dateIn, payload.dateOut);
+  const daysStr = days ? ` (${days} days)` : '';
+  const airportName = resolveAirportName(payload, 'en');
+
+  if (summaryOnly) {
+    doc.text('Short English Summary (Plan $5 USD)', mX, y, { size: 13.5, font: 'F2', color: BRAND_GREEN });
+    y += 22;
+    doc.line(mX, y - 6, w - mX, y - 6, { color: BOX_STROKE, lineWidth: 0.75 });
+    y += 8;
+
+    writePara(
+      `${payload.hostName || '[Host]'} invites ${payload.guestName || '[Guest]'} (passport ${payload.guestPassport || '—'}) ` +
+      `to visit Mexico from ${payload.dateIn ? formatDateEn(payload.dateIn) : '—'} to ${payload.dateOut ? formatDateEn(payload.dateOut) : '—'}${daysStr}, ` +
+      `arriving via ${airportName} and staying at ${payload.hostAddress || '—'}.`,
+      { size: 10.6, lineH: 16, spaceAfter: 16 }
+    );
+    writePara(
+      'Host phone in Mexico: ' + (payload.hostPhone || '—'),
+      { size: 10.2, font: 'F2', spaceAfter: 14 }
+    );
+    writePara(
+      'The complete line-by-line English mirror copy and downloadable Flight Summary Pocket Card are included in the $15 USD Complete Kit.',
+      { size: 9.2, font: 'F3', color: TEXT_MUTED }
+    );
+    return doc.toBytes();
+  }
+
+  const city = payload.issueCity || 'Mexico';
+  doc.text(`${city}, ${formatDateEn(getTodayIso())}.`, w - mX, y, { size: 9.8, font: 'F1', color: TEXT_MUTED, align: 'right' });
+  y += 24;
+
+  writePara('To the authorities of the National Institute of Migration (INM)', { size: 10.5, font: 'F2', lineH: 14, spaceAfter: 2 });
+  writePara(airportName, { size: 10.2, font: 'F1', lineH: 14, spaceAfter: 16 });
+
+  const jobPart = payload.hostJob ? `, occupation ${payload.hostJob}` : '';
+  writePara(
+    `By means of this letter, I, ${payload.hostName || '[Host name]'}, nationality ${payload.hostNat || '[Nationality]'}, ` +
+    `identifying myself with ${payload.hostIdType || 'official ID'} number ${payload.hostIdNum || '[ID number]'}${jobPart}, ` +
+    `residing at ${payload.hostAddress || '[Full address in Mexico]'} and phone ${payload.hostPhone || '[Phone]'}, ` +
+    `formally extend this invitation letter to:`
+  );
+
+  const relLabelsEn = { amistad: 'Friendship', pareja: 'Romantic partner', familiar: 'Family', negocios: 'Business / professional' };
+  const relText = payload.relation || relLabelsEn[payload.relationType] || '—';
+  const boxRows = [
+    ['Full name:', payload.guestName || '[Guest name]'],
+    ['Nationality:', payload.guestNat || '[Nationality]'],
+    ['Passport number:', payload.guestPassport || '[Passport number]']
+  ];
+  if (payload.guestDob) boxRows.push(['Date of birth:', formatDateEn(payload.guestDob)]);
+  boxRows.push(['Relationship to host:', relText]);
+
+  const labelColW = 148;
+  const valMaxW = maxW - labelColW - 26;
+  const wrappedRows = boxRows.map(([lbl, val]) => ({
+    lbl,
+    lines: wrapText(val, valMaxW, 9.8, false)
+  }));
+  const boxH = wrappedRows.reduce((acc, r) => acc + Math.max(1, r.lines.length) * 14 + 3, 20);
+  checkBreak(boxH + 14);
+
+  doc.rect(mX, y - 6, maxW, boxH, { fill: BOX_FILL, stroke: BOX_STROKE, lineWidth: 0.9 });
+  let by = y + 12;
+  for (const r of wrappedRows) {
+    doc.text(r.lbl, mX + 12, by, { size: 9.6, font: 'F2', color: TEXT_DARK });
+    for (const ln of r.lines) {
+      doc.text(ln, mX + 12 + labelColW, by, { size: 9.8, font: 'F1', color: TEXT_DARK });
+      by += 14;
+    }
+    by += 3;
+  }
+  y += boxH + 14;
+
+  const purpEnMap = {
+    'turismo y visita personal, sin realizar actividades remuneradas': 'tourism and personal visit, with no remunerated activities',
+    'visita familiar, sin realizar actividades remuneradas': 'family visit, with no remunerated activities',
+    'asistencia a un evento social o familiar, sin realizar actividades remuneradas': 'attending a social or family event, with no remunerated activities',
+    'reuniones informativas o actividades de negocios no remuneradas en México': 'unpaid informational or business meetings in Mexico'
+  };
+  const purpEn = purpEnMap[payload.purpose] || 'tourism and personal visit, with no remunerated activities';
+
+  writePara(
+    `The purpose of the visit is ${purpEn}, arriving in Mexico on ${payload.dateIn ? formatDateEn(payload.dateIn) : '[Arrival date]'} ` +
+    `with an expected departure date of ${payload.dateOut ? formatDateEn(payload.dateOut) : '[Departure date]'}${daysStr}.`
+  );
+
+  let expEn = 'The invited guest will cover their own travel and living expenses during their stay in Mexico.';
+  if (payload.expenses === 'host') {
+    expEn = 'I confirm that I will cover lodging, meals, and living expenses during their stay in Mexico.';
+  } else if (payload.expenses === 'shared') {
+    expEn = 'I will provide lodging at my residence, while remaining travel expenses will be shared or covered by the guest.';
+  }
+  writePara(`During their stay, the invited guest will stay at the address stated above. ${expEn}`);
+  writePara('I confirm that the invited guest will comply with Mexican immigration regulations and depart within the period authorized by immigration authorities.');
+  writePara('I remain available at the contact details listed above to confirm any additional information required during airport screening.', { spaceAfter: 24 });
+
+  checkBreak(90);
+  doc.text('Sincerely,', w / 2, y, { size: 10.2, font: 'F1', color: TEXT_DARK, align: 'center' });
+  y += 42;
+  doc.line(w / 2 - 110, y, w / 2 + 110, y, { color: TEXT_DARK, lineWidth: 0.9 });
+  y += 14;
+  doc.text(payload.hostName || '[Host name]', w / 2, y, { size: 10.2, font: 'F2', color: TEXT_DARK, align: 'center' });
+  y += 13;
+  doc.text(`${payload.hostIdType || 'ID'}: ${payload.hostIdNum || '—'}`, w / 2, y, { size: 8.8, font: 'F1', color: TEXT_MUTED, align: 'center' });
+
+  return doc.toBytes();
+}
+
+function buildPocketCardPdf(payload, folio) {
+  const w = 340;
+  const h = 640;
+  const doc = new PdfDoc(w, h);
+
+  doc.rect(0, 0, w, h, { fill: [0.972, 0.982, 0.978] });
+  const cx = 14;
+  const cw = w - cx * 2;
+  doc.rect(cx, 14, cw, h - 28, { fill: [1, 1, 1], stroke: BRAND_GREEN, lineWidth: 1.5 });
+  doc.rect(cx, 14, cw, 68, { fill: BRAND_GREEN });
+
+  doc.text('RUTAS VIAJANTES · FLIGHT SUMMARY', cx + 16, 36, { size: 7.4, font: 'F2', color: [0.84, 0.96, 0.91] });
+  doc.text('Immigration Pocket Card', cx + 16, 56, { size: 15, font: 'F2', color: [1, 1, 1] });
+  doc.text(`Folio: ${folio}`, cx + cw - 16, 36, { size: 7.4, font: 'F1', color: [0.90, 0.98, 0.95], align: 'right' });
+  doc.text('Tarjeta de bolsillo para migración (INM)', cx + 16, 70, { size: 7.8, font: 'F1', color: [0.88, 0.97, 0.93] });
+
+  let y = 98;
+  const drawRow = (label, value, { size = 9.8, divider = true } = {}) => {
+    doc.text(label.toUpperCase(), cx + 16, y, { size: 6.8, font: 'F2', color: TEXT_MUTED });
+    y += 12;
+    const lines = wrapText(value || '—', cw - 32, size, true);
+    for (const ln of lines) {
+      doc.text(ln, cx + 16, y, { size, font: 'F2', color: TEXT_DARK });
+      y += size + 3.2;
+    }
+    y += 5;
+    if (divider) {
+      doc.line(cx + 16, y, cx + cw - 16, y, { color: [0.89, 0.92, 0.91], lineWidth: 0.6 });
+      y += 11;
+    }
+  };
+
+  const drawPair = (l1, v1, l2, v2, size = 9.2) => {
+    const colW = (cw - 44) / 2;
+    doc.text(l1.toUpperCase(), cx + 16, y, { size: 6.8, font: 'F2', color: TEXT_MUTED });
+    doc.text(l2.toUpperCase(), cx + 28 + colW, y, { size: 6.8, font: 'F2', color: TEXT_MUTED });
+    y += 12;
+    const lines1 = wrapText(v1 || '—', colW, size, true);
+    const lines2 = wrapText(v2 || '—', colW, size, true);
+    const maxLines = Math.max(lines1.length, lines2.length);
+    for (let i = 0; i < maxLines; i++) {
+      if (lines1[i]) doc.text(lines1[i], cx + 16, y, { size, font: 'F2', color: TEXT_DARK });
+      if (lines2[i]) doc.text(lines2[i], cx + 28 + colW, y, { size, font: 'F2', color: TEXT_DARK });
+      y += size + 3.2;
+    }
+    y += 5;
+    doc.line(cx + 16, y, cx + cw - 16, y, { color: [0.89, 0.92, 0.91], lineWidth: 0.6 });
+    y += 11;
+  };
+
+  const relLabels = { amistad: 'Amistad / Friendship', pareja: 'Pareja / Partner', familiar: 'Familiar / Family', negocios: 'Negocios / Business' };
+  const relText = payload.relation || relLabels[payload.relationType] || '—';
+  const days = calcStayDays(payload.dateIn, payload.dateOut);
+  const expMap = {
+    guest: 'Viajero cubre sus gastos / Guest covers expenses',
+    host: 'Anfitrión cubre hospedaje y gastos / Host covers',
+    shared: 'Compartidos (anfitrión da hospedaje) / Shared'
+  };
+
+  drawRow('Viajero / Traveler (as on passport)', payload.guestName || '[Traveler]', { size: 10.6 });
+  drawPair('Pasaporte / Passport', payload.guestPassport || '—', 'Vínculo / Relationship', relText);
+  drawPair(
+    'Llegada / Arrival',
+    payload.dateIn ? formatDateEs(payload.dateIn) : '—',
+    'Salida / Departure',
+    payload.dateOut ? formatDateEs(payload.dateOut) : '—',
+    8.6
+  );
+  drawRow('Estancia / Length of stay', days ? `${days} días / ${days} days` : '—', { size: 9.2 });
+  drawRow('Aeropuerto de llegada / Arrival airport', resolveAirportName(payload, 'es'), { size: 8.8 });
+  drawRow('Anfitrión / Host in Mexico', payload.hostName || '[Host]', { size: 9.6 });
+  drawRow('Teléfono en México / Host phone', payload.hostPhone || '—', { size: 10.2 });
+  drawRow('Domicilio en México / Address', payload.hostAddress || '—', { size: 8.6 });
+  drawRow('Gastos / Expenses', expMap[payload.expenses] || expMap.guest, { size: 8.6, divider: false });
+
+  // Tip box pinned near bottom
+  const tipTop = h - 76;
+  doc.rect(cx + 12, tipTop, cw - 24, 50, { fill: BOX_FILL, stroke: BOX_STROKE, lineWidth: 0.7 });
+  const tipLines = wrapText(
+    'Tip: Guarda este PDF sin conexión en tu celular para que tus respuestas coincidan con tu carta firmada en el filtro del INM. / Save offline on your phone.',
+    cw - 44,
+    7.4,
+    false
+  );
+  let ty = tipTop + 14;
+  for (const ln of tipLines) {
+    doc.text(ln, cx + 22, ty, { size: 7.4, font: 'F1', color: [0.12, 0.32, 0.25] });
+    ty += 10.5;
+  }
+
+  return doc.toBytes();
+}
+
+function generatePdfForDoc(docType, payload, folio, plan, status) {
+  if (docType === 'es') {
+    const isFree = plan === 'free' || status !== 'paid';
+    return {
+      filename: `carta-invitacion-es-${folio}.pdf`,
+      bytes: buildSpanishLetterPdf(payload, folio, { isFree })
+    };
+  }
+  if (docType === 'en') {
+    const summaryOnly = plan === '5';
+    return {
+      filename: summaryOnly ? `resumen-ingles-${folio}.pdf` : `invitation-letter-en-${folio}.pdf`,
+      bytes: buildEnglishLetterPdf(payload, folio, { summaryOnly })
+    };
+  }
+  if (docType === 'pocket') {
+    return {
+      filename: `pocket-card-${folio}.pdf`,
+      bytes: buildPocketCardPdf(payload, folio)
+    };
+  }
+  return null;
+}
+
+function buildEmailAttachments(payload, folio, plan) {
+  const files = [];
+  const esDoc = generatePdfForDoc('es', payload, folio, plan, 'paid');
+  if (esDoc) files.push({ filename: esDoc.filename, content: bytesToBase64(esDoc.bytes) });
+
+  if (plan === '5' || plan === '15') {
+    const enDoc = generatePdfForDoc('en', payload, folio, plan, 'paid');
+    if (enDoc) files.push({ filename: enDoc.filename, content: bytesToBase64(enDoc.bytes) });
+  }
+  if (plan === '15') {
+    const pkDoc = generatePdfForDoc('pocket', payload, folio, plan, 'paid');
+    if (pkDoc) files.push({ filename: pkDoc.filename, content: bytesToBase64(pkDoc.bytes) });
+  }
+  return files;
+}
+
+/* =========================================================================
+   CORREOS DIFERENCIADOS, PDFS FIJOS Y GOOGLE CALENDAR
+   ========================================================================= */
+
+function buildStaticDocsHtml(plan, role, lang = 'es') {
+  const isEn = lang === 'en';
+  const items = [
+    `<li><a href="${escapeHtml(STATIC_PDFS.checklist)}">${isEn ? 'Supporting Documents Checklist (PDF)' : 'Checklist de anexos recomendados (PDF)'}</a></li>`
+  ];
+  if (plan === '5' || plan === '15') {
+    items.push(
+      `<li><a href="${escapeHtml(STATIC_PDFS.basesLegales)}">${isEn ? 'Legal Framework & INM Basis (PDF)' : 'Bases legales y fundamentos INM (PDF)'}</a></li>`
+    );
+  }
+  if (plan === '15') {
+    items.push(
+      `<li><a href="${escapeHtml(STATIC_PDFS.guiaBreve)}">${isEn ? 'Immigration FAQ Quick Guide (PDF)' : 'Guía breve de preguntas frecuentes migratorias (PDF)'}</a></li>`
+    );
+  }
+  const title = role === 'host'
+    ? (isEn ? 'Supporting guides for you (Host):' : 'Guías de apoyo para ti (Anfitrión):')
+    : (isEn ? 'Supporting guides for your trip (Guest):' : 'Guías de apoyo para tu viaje (Invitado):');
+
+  return `
+    <p style="margin:16px 0 8px;"><strong>${title}</strong></p>
+    <ul style="margin:0 0 16px;padding-left:18px;">${items.join('')}</ul>
+  `;
 }
 
 function toGCalDate(dateObj) {
@@ -316,17 +1046,40 @@ async function sendDifferentiatedEmails(env, url, { folio, plan, lang, isTest = 
   }
 
   const draft = await env.DB.prepare(
-    'SELECT payload_json, host_email, guest_email FROM drafts_temp WHERE folio = ?'
+    'SELECT payload_json, host_email, guest_email, expires_at FROM drafts_temp WHERE folio = ?'
   ).bind(folio).first();
   if (!draft) return;
 
   const payload = JSON.parse(draft.payload_json || '{}');
+  const sessionToken = await buildSessionToken(env, folio, draft.expires_at);
+  const tokenParam = sessionToken ? `&token=${encodeURIComponent(sessionToken)}` : '';
   const baseUrl = getReturnBase(url, lang);
-  const editUrl = `${baseUrl}?folio=${encodeURIComponent(folio)}&accion=editar`;
-  const deleteUrl = `${baseUrl}?folio=${encodeURIComponent(folio)}&accion=eliminar`;
+  const downloadUrl = `${baseUrl}?folio=${encodeURIComponent(folio)}${tokenParam}&accion=descargar`;
+  const editUrl = `${baseUrl}?folio=${encodeURIComponent(folio)}${tokenParam}&accion=editar`;
+  const deleteUrl = `${baseUrl}?folio=${encodeURIComponent(folio)}${tokenParam}&accion=eliminar`;
   const cal = buildCalendarLinks(payload, lang, folio);
-  const fromEmail = env.EMAIL_FROM || 'Rutas Viajantes <rutasviajantes@owenmarin.com>';  const isEn = lang === 'en';
+  const fromEmail = env.EMAIL_FROM || 'Rutas Viajantes <rutasviajantes@owenmarin.com>';
+  const isEn = lang === 'en';
   const isFullKit = plan === '15';
+
+  // Generar adjuntos PDF en tiempo real (una sola vez para ambos correos)
+  let attachments = [];
+  try {
+    attachments = buildEmailAttachments(payload, folio, plan);
+  } catch (err) {
+    await logEvent(env, {
+      folio,
+      type: 'pdf_error',
+      level: 'error',
+      message: `Error generando PDFs para adjunto: ${String(err?.message || err)}`,
+      isTest
+    });
+  }
+
+  const attachedListHtml = attachments.length
+    ? `<p style="margin:12px 0 6px;"><strong>${isEn ? 'Attached PDF files ready to print/save:' : 'Archivos PDF adjuntos listos para imprimir o guardar:'}</strong></p>
+       <ul style="margin:0 0 14px;padding-left:18px;">${attachments.map(a => `<li>${escapeHtml(a.filename)}</li>`).join('')}</ul>`
+    : '';
 
   const remindersHtml = (isFullKit && (cal.before48h || cal.departure))
     ? `<p style="margin:16px 0 8px;"><strong>${isEn ? 'Reminders (add to calendar):' : 'Recordatorios (agrega a tu calendario):'}</strong></p>
@@ -338,8 +1091,9 @@ async function sendDifferentiatedEmails(env, url, { folio, plan, lang, isTest = 
 
   const actionsHtml = `
     <p style="margin:20px 0;">
-      ${isFullKit ? `<a href="${escapeHtml(editUrl)}" style="display:inline-block;padding:10px 16px;background:#0f766e;color:#fff;text-decoration:none;border-radius:6px;margin-right:8px;">${isEn ? 'Edit folio (72 h)' : 'Editar folio (72 h)'}</a>` : ''}
-      <a href="${escapeHtml(deleteUrl)}" style="display:inline-block;padding:10px 16px;background:#dc2626;color:#fff;text-decoration:none;border-radius:6px;">${isEn ? 'Delete my data now' : 'Eliminar mis datos ahora'}</a>
+      <a href="${escapeHtml(downloadUrl)}" style="display:inline-block;padding:10px 16px;background:#007f5f;color:#fff;text-decoration:none;border-radius:6px;margin:0 8px 8px 0;">${isEn ? 'Open & download PDFs' : 'Abrir y descargar PDFs'}</a>
+      ${isFullKit ? `<a href="${escapeHtml(editUrl)}" style="display:inline-block;padding:10px 16px;background:#0f766e;color:#fff;text-decoration:none;border-radius:6px;margin:0 8px 8px 0;">${isEn ? 'Edit folio (72 h)' : 'Editar folio (72 h)'}</a>` : ''}
+      <a href="${escapeHtml(deleteUrl)}" style="display:inline-block;padding:10px 16px;background:#dc2626;color:#fff;text-decoration:none;border-radius:6px;margin:0 0 8px 0;">${isEn ? 'Delete my data now' : 'Eliminar mis datos ahora'}</a>
     </p>`;
 
   const hostDocsHtml = buildStaticDocsHtml(plan, 'host', lang);
@@ -348,50 +1102,55 @@ async function sendDifferentiatedEmails(env, url, { folio, plan, lang, isTest = 
   const hostHtml = isEn
     ? `<h2>Your invitation letter folio is ready (${escapeHtml(folio)})</h2>
        <p>Hello <strong>${escapeHtml(payload.hostName || 'Host')}</strong>,</p>
-       <p>Remember to sign the PDF letter and share a copy of your ID and proof of address with <strong>${escapeHtml(payload.guestName || 'your guest')}</strong>.</p>
+       <p>Remember to print and sign the Spanish PDF letter in ink and share a copy of your ID and recent proof of address with <strong>${escapeHtml(payload.guestName || 'your guest')}</strong>.</p>
        <p><strong>Dates:</strong> ${escapeHtml(payload.dateIn || '—')} to ${escapeHtml(payload.dateOut || '—')} · <strong>Paper:</strong> ${escapeHtml((payload.paperSize || 'letter').toUpperCase())}</p>
-       ${hostDocsHtml}${remindersHtml}${actionsHtml}
-       <p style="font-size:12px;color:#64748b;">Data is automatically purged 72 hours after creation.</p>`
+       ${attachedListHtml}${hostDocsHtml}${remindersHtml}${actionsHtml}
+       <p style="font-size:12px;color:#64748b;">Data is automatically purged 72 hours after creation. Name and passport number remain locked for this folio.</p>`
     : `<h2>Tu folio de carta de invitación está listo (${escapeHtml(folio)})</h2>
        <p>Hola <strong>${escapeHtml(payload.hostName || 'Anfitrión')}</strong>,</p>
-       <p>Recuerda firmar la carta en PDF y enviar a <strong>${escapeHtml(payload.guestName || 'tu invitado')}</strong> copia de tu identificación y comprobante de domicilio.</p>
+       <p>Recuerda imprimir y firmar la carta oficial en español con tinta y enviar a <strong>${escapeHtml(payload.guestName || 'tu invitado')}</strong> copia de tu identificación vigente y un comprobante de domicilio reciente (máx. 3 meses).</p>
        <p><strong>Fechas:</strong> ${escapeHtml(payload.dateIn || '—')} al ${escapeHtml(payload.dateOut || '—')} · <strong>Papel:</strong> ${escapeHtml((payload.paperSize || 'letter').toUpperCase())}</p>
-       ${hostDocsHtml}${remindersHtml}${actionsHtml}
-       <p style="font-size:12px;color:#64748b;">Los datos se eliminan automáticamente a las 72 horas.</p>`;
+       ${attachedListHtml}${hostDocsHtml}${remindersHtml}${actionsHtml}
+       <p style="font-size:12px;color:#64748b;">Los datos se eliminan automáticamente a las 72 horas. El nombre completo y pasaporte quedan bloqueados para este folio.</p>`;
 
   const guestHtml = isEn
-    ? `<h2>Your travel summary for Mexico (${escapeHtml(folio)})</h2>
+    ? `<h2>Your travel documents for Mexico (${escapeHtml(folio)})</h2>
        <p>Hello <strong>${escapeHtml(payload.guestName || 'Traveler')}</strong>,</p>
        <p>Your host <strong>${escapeHtml(payload.hostName || 'Host')}</strong> (${escapeHtml(payload.hostPhone || '—')}) has prepared your invitation letter details for entry into Mexico.</p>
        <p><strong>Address:</strong> ${escapeHtml(payload.hostAddress || '—')}<br>
           <strong>Stay:</strong> ${escapeHtml(payload.dateIn || '—')} to ${escapeHtml(payload.dateOut || '—')}<br>
           <strong>Purpose:</strong> ${escapeHtml(payload.purpose || '—')}</p>
-       ${isFullKit ? '<p>Your Full Kit includes the English reference copy, immigration FAQ guide, and the mobile Pocket Card.</p>' : ''}
-       ${guestDocsHtml}${remindersHtml}${actionsHtml}
+       ${isFullKit ? '<p>Your attached files include the official Spanish letter, the full English reference copy, and the mobile Pocket Card (save it offline on your phone before boarding).</p>' : ''}
+       ${attachedListHtml}${guestDocsHtml}${remindersHtml}${actionsHtml}
        <p style="font-size:12px;color:#64748b;">Data is automatically purged 72 hours after creation.</p>`
-    : `<h2>Tu resumen para viajar a México (${escapeHtml(folio)})</h2>
+    : `<h2>Tus documentos para viajar a México (${escapeHtml(folio)})</h2>
        <p>Hola <strong>${escapeHtml(payload.guestName || 'Viajero')}</strong>,</p>
        <p>Tu anfitrión <strong>${escapeHtml(payload.hostName || 'Anfitrión')}</strong> (${escapeHtml(payload.hostPhone || '—')}) preparó los datos de tu carta de invitación para tu ingreso a México.</p>
        <p><strong>Domicilio:</strong> ${escapeHtml(payload.hostAddress || '—')}<br>
           <strong>Estancia:</strong> ${escapeHtml(payload.dateIn || '—')} al ${escapeHtml(payload.dateOut || '—')}<br>
           <strong>Motivo:</strong> ${escapeHtml(payload.purpose || '—')}</p>
-       ${isFullKit ? '<p>Tu Kit Completo incluye la copia espejo en inglés, la guía breve de preguntas frecuentes y la Tarjeta de bolsillo para tu celular.</p>' : ''}
-       ${guestDocsHtml}${remindersHtml}${actionsHtml}
+       ${isFullKit ? '<p>En los archivos adjuntos encontrarás la carta oficial en español, la copia espejo completa en inglés y tu Tarjeta de bolsillo (guárdala sin conexión en tu celular antes de abordar).</p>' : ''}
+       ${attachedListHtml}${guestDocsHtml}${remindersHtml}${actionsHtml}
        <p style="font-size:12px;color:#64748b;">Los datos se eliminan automáticamente a las 72 horas.</p>`;
 
   const sendOne = async (to, subject, html) => {
+    const bodyObj = { from: fromEmail, to: [to], subject, html };
+    if (attachments.length) bodyObj.attachments = attachments;
+
     const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${env.RESEND_API_KEY}`,
         'Content-Type': 'application/json'
       },
-      body: JSON.stringify({ from: fromEmail, to: [to], subject, html })
+      body: JSON.stringify(bodyObj)
     });
     if (!res.ok) {
       const txt = await res.text();
       await logEvent(env, { folio, type: 'email_error', level: 'error', message: `Resend ${res.status}: ${txt.slice(0, 300)}`, isTest });
+      return false;
     }
+    return true;
   };
 
   try {
@@ -399,18 +1158,28 @@ async function sendDifferentiatedEmails(env, url, { folio, plan, lang, isTest = 
     if (draft.host_email) {
       tasks.push(sendOne(
         draft.host_email,
-        isEn ? `[${folio}] Host instructions — Mexico Invitation Letter` : `[${folio}] Instrucciones para el anfitrión — Carta de Invitación`,
+        isEn ? `[${folio}] Host instructions & PDFs — Mexico Invitation Letter` : `[${folio}] Instrucciones y PDFs para el anfitrión — Carta de Invitación`,
         hostHtml
       ));
     }
     if (draft.guest_email) {
       tasks.push(sendOne(
         draft.guest_email,
-        isEn ? `[${folio}] Your Mexico trip summary & reminders` : `[${folio}] Tu resumen de viaje y recordatorios para México`,
+        isEn ? `[${folio}] Your Mexico trip PDFs & reminders` : `[${folio}] Tus documentos PDF y recordatorios para México`,
         guestHtml
       ));
     }
-    await Promise.all(tasks);
+    const results = await Promise.all(tasks);
+    const sentCount = results.filter(Boolean).length;
+    if (sentCount > 0) {
+      await logEvent(env, {
+        folio,
+        type: 'email_sent',
+        level: 'info',
+        message: `Enviados ${sentCount} correo(s) con ${attachments.length} PDF(s) adjuntos.`,
+        isTest
+      });
+    }
   } catch (err) {
     await logEvent(env, { folio, type: 'email_error', level: 'error', message: String(err?.message || err), isTest });
   }
@@ -421,13 +1190,16 @@ async function purgeExpired(env) {
   await env.DB.prepare('DELETE FROM drafts_temp WHERE expires_at <= ?').bind(now).run();
 }
 
+/* =========================================================================
+   ROUTER PRINCIPAL
+   ========================================================================= */
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const BASE_PATH = '/apps/carta-invitacion-mexico';
     const isUnderBase = url.pathname === BASE_PATH || url.pathname.startsWith(BASE_PATH + '/');
 
-    // Redirige /apps/carta-invitacion-mexico -> /apps/carta-invitacion-mexico/ (para que ./en/ y ./logo.svg resuelvan bien)
     if (url.pathname === BASE_PATH) {
       return Response.redirect(url.origin + BASE_PATH + '/' + url.search, 301);
     }
@@ -436,7 +1208,7 @@ export default {
       ? (url.pathname.slice(BASE_PATH.length) || '/')
       : url.pathname;
 
-    // 1. Catálogo de aeropuertos (validado desde src/aeropuertos.json)
+    // 1. Catálogo de aeropuertos
     if (path === '/api/aeropuertos' && request.method === 'GET') {
       return jsonResponse({ ok: true, airports: airportsData });
     }
@@ -456,7 +1228,6 @@ export default {
         return jsonResponse({ ok: false, error: 'Cuerpo de solicitud inválido.' }, 400);
       }
 
-      // Validación anti-bots con Cloudflare Turnstile
       if (env.TURNSTILE_SECRET) {
         const token = String(body.turnstileToken || '');
         if (!token) {
@@ -506,7 +1277,6 @@ export default {
       const amountUsd = plan === '5' ? cfg.price_5_usd : (plan === '15' ? cfg.price_15_usd : 0);
       const isTest = isAdminAuthorized(request, env) && body.isTest === true ? 1 : 0;
 
-      // Inserta en ambas tablas con reintento automático si hubiera colisión de folio
       for (let attempt = 0; attempt < 5; attempt++) {
         const folio = generateFolio();
         try {
@@ -518,8 +1288,17 @@ export default {
               'INSERT INTO drafts_temp (folio, payload_json, host_email, guest_email, expires_at, created_at) VALUES (?, ?, ?, ?, ?, ?)'
             ).bind(folio, JSON.stringify(cleaned.data), hostEmail, guestEmail || null, expiresAt, now)
           ]);
-          return jsonResponse({ ok: true, folio, expiresAt, plan, amountUsd }, 201);
-        } catch (err) {
+          const sessionToken = await buildSessionToken(env, folio, expiresAt);
+          return jsonResponse({
+            ok: true,
+            folio,
+            expiresAt,
+            plan,
+            amountUsd,
+            sessionToken,
+            downloadUrls: buildDownloadUrls(folio, plan, 'draft', sessionToken)
+          }, 201);
+        } catch {
           if (attempt === 4) {
             return jsonResponse({ ok: false, error: 'No se pudo generar un folio único. Intenta de nuevo.' }, 500);
           }
@@ -527,27 +1306,44 @@ export default {
       }
     }
 
-    // 3. Consultar estado de un folio (sin exponer datos personales)
-    if (path.startsWith('/api/folio/') && request.method === 'GET') {
-      const code = path.replace('/api/folio/', '').trim().toUpperCase();
+    // 3A. Abrir sesión autenticada de folio con correo o token (devuelve campos y enlaces PDF)
+    const sessionMatch = path.match(/^\/api\/folio\/([^/]+)\/session$/);
+    if (sessionMatch && request.method === 'POST') {
+      const code = decodeURIComponent(sessionMatch[1]).trim().toUpperCase();
       if (!isValidFolioCode(code)) {
         return jsonResponse({ ok: false, error: 'Formato de folio inválido.' }, 400);
       }
+      let body;
+      try {
+        body = await request.json();
+      } catch {
+        return jsonResponse({ ok: false, error: 'JSON inválido.' }, 400);
+      }
 
       const ledger = await env.DB.prepare(
-        'SELECT folio, plan, payment_status, lang, created_at, deleted_at FROM folios_ledger WHERE folio = ?'
+        'SELECT folio, plan, payment_status, lang FROM folios_ledger WHERE folio = ?'
       ).bind(code).first();
-
       if (!ledger) {
         return jsonResponse({ ok: false, error: 'Folio no encontrado.' }, 404);
       }
 
       const draft = await env.DB.prepare(
-        'SELECT expires_at FROM drafts_temp WHERE folio = ?'
+        'SELECT payload_json, host_email, guest_email, expires_at FROM drafts_temp WHERE folio = ?'
       ).bind(code).first();
+      if (!draft || draft.expires_at <= Date.now()) {
+        return jsonResponse({ ok: false, error: 'El folio expiró o sus datos personales ya fueron eliminados.' }, 410);
+      }
 
-      const active = !!draft && draft.expires_at > Date.now();
-      const canEdit = ledger.plan === '15' && ledger.payment_status === 'paid' && active;
+      const providedToken = String(body.token || request.headers.get('X-Session-Token') || '');
+      const validToken = await verifySessionToken(env, code, draft.expires_at, providedToken);
+      const validEmail = emailMatchesDraft(draft, body.email);
+
+      if (!validToken && !validEmail) {
+        return jsonResponse({ ok: false, error: 'El correo no coincide con este folio.' }, 403);
+      }
+
+      const sessionToken = await buildSessionToken(env, code, draft.expires_at);
+      const canEdit = ledger.plan === '15' && ledger.payment_status === 'paid';
       let editsLeft = 0;
       if (canEdit) {
         const cfg = await getAppConfig(env);
@@ -560,16 +1356,129 @@ export default {
         folio: ledger.folio,
         plan: ledger.plan,
         status: ledger.payment_status,
-        active,
+        active: true,
+        sessionValid: true,
+        sessionToken,
         canEdit,
         editsLeft,
-        expiresAt: draft ? draft.expires_at : null
+        expiresAt: draft.expires_at,
+        fields: JSON.parse(draft.payload_json || '{}'),
+        downloadUrls: buildDownloadUrls(ledger.folio, ledger.plan, ledger.payment_status, sessionToken)
       });
     }
 
-    // 3B. Editar folio por 72 h (solo plan 15 pagado; bloquea únicamente cambio de guestName)
-    if (path.startsWith('/api/folio/') && request.method === 'PUT') {
-      const code = path.replace('/api/folio/', '').trim().toUpperCase();
+    // 3B. Descarga directa de PDFs generados por el servidor (es | en | pocket)
+    const pdfMatch = path.match(/^\/api\/folio\/([^/]+)\/pdf\/(es|en|pocket)$/);
+    if (pdfMatch && request.method === 'GET') {
+      const code = decodeURIComponent(pdfMatch[1]).trim().toUpperCase();
+      const docType = pdfMatch[2];
+      if (!isValidFolioCode(code)) {
+        return jsonResponse({ ok: false, error: 'Formato de folio inválido.' }, 400);
+      }
+
+      const ledger = await env.DB.prepare(
+        'SELECT folio, plan, payment_status FROM folios_ledger WHERE folio = ?'
+      ).bind(code).first();
+      if (!ledger) {
+        return jsonResponse({ ok: false, error: 'Folio no encontrado.' }, 404);
+      }
+
+      const draft = await env.DB.prepare(
+        'SELECT payload_json, expires_at FROM drafts_temp WHERE folio = ?'
+      ).bind(code).first();
+      if (!draft || draft.expires_at <= Date.now()) {
+        return jsonResponse({ ok: false, error: 'El folio expiró o fue eliminado.' }, 410);
+      }
+
+      const providedToken = url.searchParams.get('token') || request.headers.get('X-Session-Token') || '';
+      const validToken = await verifySessionToken(env, code, draft.expires_at, providedToken);
+      if (!validToken) {
+        return jsonResponse({ ok: false, error: 'Enlace o sesión no válida. Consulta tu folio con tu correo para descargar.' }, 403);
+      }
+
+      if (docType === 'es' && ledger.plan !== 'free' && ledger.payment_status !== 'paid') {
+        return jsonResponse({ ok: false, error: 'El pago de este folio aún no está confirmado.' }, 403);
+      }
+      if (docType === 'en' && (ledger.payment_status !== 'paid' || (ledger.plan !== '5' && ledger.plan !== '15'))) {
+        return jsonResponse({ ok: false, error: 'La copia en inglés está disponible en los planes pagados ($5 y $15 USD).' }, 403);
+      }
+      if (docType === 'pocket' && (ledger.payment_status !== 'paid' || ledger.plan !== '15')) {
+        return jsonResponse({ ok: false, error: 'La Pocket Card está disponible únicamente en el Kit Completo ($15 USD).' }, 403);
+      }
+
+      const payload = JSON.parse(draft.payload_json || '{}');
+      const generated = generatePdfForDoc(docType, payload, code, ledger.plan, ledger.payment_status);
+      if (!generated) {
+        return jsonResponse({ ok: false, error: 'Documento inválido.' }, 400);
+      }
+
+      return new Response(generated.bytes, {
+        status: 200,
+        headers: {
+          'Content-Type': 'application/pdf',
+          'Content-Disposition': `attachment; filename="${generated.filename}"`,
+          'Cache-Control': 'no-store',
+          ...SECURITY_HEADERS
+        }
+      });
+    }
+
+    // 3C. Consultar estado de folio (si llega ?token= válido, también restaura sesión y campos)
+    const folioMatch = path.match(/^\/api\/folio\/([^/]+)$/);
+    if (folioMatch && request.method === 'GET') {
+      const code = decodeURIComponent(folioMatch[1]).trim().toUpperCase();
+      if (!isValidFolioCode(code)) {
+        return jsonResponse({ ok: false, error: 'Formato de folio inválido.' }, 400);
+      }
+
+      const ledger = await env.DB.prepare(
+        'SELECT folio, plan, payment_status, lang, created_at, deleted_at FROM folios_ledger WHERE folio = ?'
+      ).bind(code).first();
+      if (!ledger) {
+        return jsonResponse({ ok: false, error: 'Folio no encontrado.' }, 404);
+      }
+
+      const draft = await env.DB.prepare(
+        'SELECT payload_json, expires_at FROM drafts_temp WHERE folio = ?'
+      ).bind(code).first();
+
+      const active = !!draft && draft.expires_at > Date.now();
+      const canEdit = ledger.plan === '15' && ledger.payment_status === 'paid' && active;
+      let editsLeft = 0;
+      if (canEdit) {
+        const cfg = await getAppConfig(env);
+        const used = await getEditsUsed(env, code);
+        editsLeft = Math.max(0, cfg.max_edits - used);
+      }
+
+      const providedToken = url.searchParams.get('token') || request.headers.get('X-Session-Token') || '';
+      const sessionValid = active && await verifySessionToken(env, code, draft.expires_at, providedToken);
+
+      const response = {
+        ok: true,
+        folio: ledger.folio,
+        plan: ledger.plan,
+        status: ledger.payment_status,
+        active,
+        sessionValid,
+        canEdit,
+        editsLeft,
+        expiresAt: draft ? draft.expires_at : null
+      };
+
+      if (sessionValid) {
+        const sessionToken = await buildSessionToken(env, code, draft.expires_at);
+        response.sessionToken = sessionToken;
+        response.fields = JSON.parse(draft.payload_json || '{}');
+        response.downloadUrls = buildDownloadUrls(ledger.folio, ledger.plan, ledger.payment_status, sessionToken);
+      }
+
+      return jsonResponse(response);
+    }
+
+    // 3D. Editar folio por 72 h (plan 15 pagado; sesión verificada; candado en guestName Y guestPassport)
+    if (folioMatch && request.method === 'PUT') {
+      const code = decodeURIComponent(folioMatch[1]).trim().toUpperCase();
       if (!isValidFolioCode(code)) {
         return jsonResponse({ ok: false, error: 'Formato de folio inválido.' }, 400);
       }
@@ -584,7 +1493,7 @@ export default {
       }
 
       const ledger = await env.DB.prepare(
-        'SELECT folio, plan, payment_status, lang, is_test, identity_lock_name FROM folios_ledger WHERE folio = ?'
+        'SELECT folio, plan, payment_status, lang, is_test, identity_lock_name, identity_lock_pass FROM folios_ledger WHERE folio = ?'
       ).bind(code).first();
 
       if (!ledger) {
@@ -595,11 +1504,22 @@ export default {
       }
 
       const draft = await env.DB.prepare(
-        'SELECT payload_json, expires_at FROM drafts_temp WHERE folio = ?'
+        'SELECT payload_json, host_email, guest_email, expires_at FROM drafts_temp WHERE folio = ?'
       ).bind(code).first();
 
       if (!draft || draft.expires_at <= Date.now()) {
         return jsonResponse({ ok: false, error: 'El folio expiró o fue eliminado.' }, 410);
+      }
+
+      // Verificar sesión (token firmado o correo registrado en el folio)
+      const providedToken = String(request.headers.get('X-Session-Token') || body.sessionToken || body.token || '');
+      const validToken = await verifySessionToken(env, code, draft.expires_at, providedToken);
+      const validEmail = emailMatchesDraft(draft, body.email);
+      if (!validToken && !validEmail) {
+        return jsonResponse({
+          ok: false,
+          error: 'Sesión no verificada. Consulta tu folio ingresando tu correo para habilitar la edición.'
+        }, 401);
       }
 
       const cfg = await getAppConfig(env);
@@ -609,19 +1529,34 @@ export default {
       }
 
       const prevPayload = JSON.parse(draft.payload_json || '{}');
-      const cleaned = sanitizeFields(body.fields || {}, '15', body.airportIata || prevPayload.airportIata);
+      const incoming = body.fields || {};
+      const cleaned = sanitizeFields(incoming, '15', body.airportIata || prevPayload.airportIata);
       if (cleaned.error) {
         return jsonResponse({ ok: false, error: cleaned.error }, 400);
       }
 
-      // Candado de identidad: bloquea únicamente el cambio de nombre completo del invitado
+      // Candado doble de identidad: bloquea cambio de nombre completo Y de número de pasaporte
       const lockedName = ledger.identity_lock_name || normalizeIdentity(prevPayload.guestName);
-      if (lockedName && normalizeIdentity(cleaned.data.guestName) !== lockedName) {
+      const lockedPass = ledger.identity_lock_pass || normalizeIdentity(prevPayload.guestPassport);
+      const candidateName = incoming.guestName !== undefined ? cleaned.data.guestName : prevPayload.guestName;
+      const candidatePass = incoming.guestPassport !== undefined ? cleaned.data.guestPassport : prevPayload.guestPassport;
+
+      if (lockedName && normalizeIdentity(candidateName) !== lockedName) {
         return jsonResponse({
           ok: false,
-          error: 'No se puede cambiar el nombre de la persona invitada. Para otro viajero, genera una nueva carta.'
+          error: 'No se puede cambiar el nombre completo de la persona invitada. Para otro viajero, genera un nuevo folio.'
         }, 403);
       }
+      if (lockedPass && normalizeIdentity(candidatePass) !== lockedPass) {
+        return jsonResponse({
+          ok: false,
+          error: 'No se puede cambiar el número de pasaporte de la persona invitada. Para otro viajero, genera un nuevo folio.'
+        }, 403);
+      }
+
+      // Preservar exactamente los valores bloqueados originales
+      cleaned.data.guestName = prevPayload.guestName;
+      cleaned.data.guestPassport = prevPayload.guestPassport;
 
       await env.DB.batch([
         env.DB.prepare('UPDATE drafts_temp SET payload_json = ? WHERE folio = ?')
@@ -638,19 +1573,23 @@ export default {
         isTest: ledger.is_test
       });
 
+      const sessionToken = await buildSessionToken(env, code, draft.expires_at);
       return jsonResponse({
         ok: true,
         folio: code,
         updated: true,
         paperSize: cleaned.data.paperSize,
         editsLeft: Math.max(0, cfg.max_edits - (used + 1)),
-        expiresAt: draft.expires_at
+        expiresAt: draft.expires_at,
+        fields: cleaned.data,
+        sessionToken,
+        downloadUrls: buildDownloadUrls(code, '15', 'paid', sessionToken)
       });
     }
 
-    // 4. Eliminación manual de datos (conserva 'paid' en folios_ledger para histórico contable)
-    if (path.startsWith('/api/folio/') && request.method === 'DELETE') {
-      const code = path.replace('/api/folio/', '').trim().toUpperCase();
+    // 4. Eliminación manual de datos (conserva 'paid' en histórico contable)
+    if (folioMatch && request.method === 'DELETE') {
+      const code = decodeURIComponent(folioMatch[1]).trim().toUpperCase();
       if (!isValidFolioCode(code)) {
         return jsonResponse({ ok: false, error: 'Formato de folio inválido.' }, 400);
       }
@@ -666,7 +1605,7 @@ export default {
       return jsonResponse({ ok: true, deleted: true, folio: code });
     }
 
-    // 4A. Configuración pública vigente (precios dinámicos y bandera stage)
+    // 4A. Configuración pública vigente
     if (path === '/api/config' && request.method === 'GET') {
       const cfg = await getAppConfig(env);
       return jsonResponse({
@@ -681,7 +1620,7 @@ export default {
       });
     }
 
-    // 4B. STAGE: Simular pago aprobado (is_test = 1, sin cobrar en Stripe)
+    // 4B. STAGE: Simular pago aprobado (is_test = 1, envía correos con PDFs adjuntos)
     if (path === '/api/stage/simulate-payment' && request.method === 'POST') {
       if (!isAdminAuthorized(request, env)) {
         return jsonResponse({ ok: false, error: 'No autorizado.' }, 401);
@@ -752,17 +1691,20 @@ export default {
         ctx.waitUntil(sendDifferentiatedEmails(env, url, { folio: code, plan: ledger.plan, lang: ledger.lang, isTest: 1 }));
       }
 
+      const sessionToken = await buildSessionToken(env, code, draft.expires_at);
       return jsonResponse({
         ok: true,
         folio: code,
         plan: ledger.plan,
         status: 'paid',
         isTest: true,
-        providerTxId: fakeTx
+        providerTxId: fakeTx,
+        sessionToken,
+        downloadUrls: buildDownloadUrls(code, ledger.plan, 'paid', sessionToken)
       });
     }
 
-    // 4C. STAGE: Limpiar registros de prueba (no toca ventas reales)
+    // 4C. STAGE: Limpiar registros de prueba
     if (path === '/api/stage/cleanup' && request.method === 'DELETE') {
       if (!isAdminAuthorized(request, env)) {
         return jsonResponse({ ok: false, error: 'No autorizado.' }, 401);
@@ -775,7 +1717,7 @@ export default {
       return jsonResponse({ ok: true, cleaned: true });
     }
 
-    // 4.3A. Crear sesión de Stripe Checkout (precios leídos de D1, nunca del frontend)
+    // 4.3A. Crear sesión de Stripe Checkout
     if (path === '/api/checkout' && request.method === 'POST') {
       if (!env.STRIPE_SECRET_KEY) {
         return jsonResponse({ ok: false, error: 'Stripe no está configurado.' }, 500);
@@ -862,7 +1804,7 @@ export default {
       return jsonResponse({ ok: true, checkoutUrl: session.url, sessionId: session.id });
     }
 
-    // 4.3B. Webhook oficial de Stripe (valida firma HMAC-SHA256 e idempotencia estricta)
+    // 4.3B. Webhook oficial de Stripe (genera y envía los PDFs adjuntos al confirmar pago)
     if (path === '/api/webhook/stripe' && request.method === 'POST') {
       const rawBody = await request.text();
       const sig = request.headers.get('Stripe-Signature') || '';
@@ -934,7 +1876,7 @@ export default {
       return jsonResponse({ received: true });
     }
 
-    // 5. Servir archivos estáticos desde public/ con cabeceras de seguridad
+    // 5. Archivos estáticos
     const assetUrl = new URL(request.url);
     assetUrl.pathname = path;
     const assetRes = await env.ASSETS.fetch(new Request(assetUrl.toString(), request));
@@ -949,7 +1891,6 @@ export default {
     });
   },
 
-  // Cron cada hora para purgar borradores vencidos (>72 h)
   async scheduled(event, env, ctx) {
     ctx.waitUntil(purgeExpired(env));
   }
