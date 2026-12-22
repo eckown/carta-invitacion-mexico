@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="en" data-app-lang="en" data-api-base="/apps/carta-invitacion-mexico/api">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#007f5f" />
+  <title data-cms-key="seoTitle">Mexico Invitation Letter Builder (Airport) | Rutas Viajantes</title>
+  <meta name="description" id="metaDescription" data-cms-content="seoDescription" content="Build your Mexico airport invitation letter in print- and phone-ready PDF format for INM screening. Live preview, date validation, English mirror copy, and Pocket Card." />
+  <meta name="robots" content="index, follow" />
+
+  <link rel="canonical" href="https://rutasviajantes.com/apps/carta-invitacion-mexico/en/" />
+  <link rel="alternate" hreflang="es" href="https://rutasviajantes.com/apps/carta-invitacion-mexico/" />
+  <link rel="alternate" hreflang="en" href="https://rutasviajantes.com/apps/carta-invitacion-mexico/en/" />
+  <link rel="alternate" hreflang="x-default" href="https://rutasviajantes.com/apps/carta-invitacion-mexico/" />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Rutas Viajantes" />
+  <meta property="og:locale" content="en_US" />
+  <meta property="og:url" content="https://rutasviajantes.com/apps/carta-invitacion-mexico/en/" />
+  <meta property="og:title" id="metaOgTitle" data-cms-content="seoTitle" content="Mexico Invitation Letter Builder (Airport) | Rutas Viajantes" />
+  <meta property="og:description" id="metaOgDesc" data-cms-content="seoDescription" content="Build your Mexico airport invitation letter in print- and phone-ready PDF format for INM screening. Live preview, date validation, English mirror copy, and Pocket Card." />
+
+  <!-- Required by app.js to toggle Letter / A4 print page size -->
+  <style id="dynamicPageStyle">@page { size: letter; margin: 12mm; }</style>
+
+  <!-- Shared stylesheet -->
+  <link rel="stylesheet" href="../styles.css" />
+<link rel="stylesheet" href="../rv-layout.css" />
+
+  <!-- Cloudflare Turnstile -->
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+
+  <!-- Lightweight bootstrap: non-blocking and free of PII -->
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    window.RV_BOOTSTRAP = {
+      lang: 'en',
+      apiBase: '/apps/carta-invitacion-mexico/api',
+      prices: { free: 0, '5': 5, '15': 15 }
+    };
+  </script>
+
+  <!-- RV_ANALYTICS_HEAD_SLOT -->
+
+  <!-- JSON-LD Schema: synced with /api/config & HTMLRewriter -->
+  <script type="application/ld+json" id="schemaApp">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Mexico Invitation Letter Builder (Airport) - Rutas Viajantes",
+    "url": "https://rutasviajantes.com/apps/carta-invitacion-mexico/en/",
+    "applicationCategory": "TravelApplication",
+    "operatingSystem": "Web",
+    "inLanguage": "en",
+    "description": "Online builder for a Mexico airport invitation letter in print- and phone-ready PDF format, featuring live preview, English mirror copy, and Flight Summary Pocket Card.",
+    "publisher": {
+      "@type": "Organization",
+      "name": "Rutas Viajantes",
+      "url": "https://rutasviajantes.com/"
+    },
+    "offers": [
+      {
+        "@type": "Offer",
+        "name": "Free Draft",
+        "description": "Live carousel preview, validations, checklist, partial Flight Summary preview, and watermarked PDF draft.",
+        "price": "0",
+        "priceCurrency": "USD",
+        "availability": "https://schema.org/InStock",
+        "url": "https://rutasviajantes.com/apps/carta-invitacion-mexico/en/"
+      },
+      {
+        "@type": "Offer",
+        "name": "Clean Letter",
+        "description": "Watermark-free PDF, Letter/A4 selector, digital signature, legal basis document, short English summary, and differentiated host/guest emails.",
+        "price": "5",
+        "priceCurrency": "USD",
+        "availability": "https://schema.org/InStock",
+        "url": "https://rutasviajantes.com/apps/carta-invitacion-mexico/en/"
+      },
+      {
+        "@type": "Offer",
+        "name": "Full Entry Kit",
+        "description": "Everything in Clean Letter plus full English mirror copy, downloadable Flight Summary Pocket Card PDF, brief INM FAQ guide, dual Google Calendar reminders (48 h before arrival + departure date), and 72-hour editing (max 5 edits).",
+        "price": "15",
+        "priceCurrency": "USD",
+        "availability": "https://schema.org/InStock",
+        "url": "https://rutasviajantes.com/apps/carta-invitacion-mexico/en/"
+      }
+    ]
+  }
+  </script>
+
+  <script type="application/ld+json" id="schemaFaq">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "What do I receive in each plan (Free, $5 USD, and $15 USD)?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Free: live preview, validations, interactive checklist, partial preview of the Flight Summary Pocket Card, watermarked PDF draft, and instant manual data deletion. $5 USD (one-time payment): clean PDF without watermark, Letter/A4 selector, embedded host digital signature, legal basis document, short English summary, differentiated host and guest emails, and instant manual deletion. $15 USD (one-time payment): everything in $5 USD plus the full English mirror copy, full downloadable Flight Summary Pocket Card PDF, brief immigration FAQ guide, dual Google Calendar reminders (48 h before arrival + departure date), and 72-hour editing (max 5 edits) locked only to the guest's full name."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "What is the Flight Summary pocket card for?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "It is a compact 1-page PDF designed for your phone screen or printing. It displays your exact key details from the letter (host name, Mexico phone, full address, travel dates, relationship, and passport number) so you can answer INM screening questions calmly and without contradictions. A partial preview is available for free; full unlocking and PDF download are included in the $15 USD Full Entry Kit."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "What is the English mirror copy for?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "The letter presented at Mexican airports is always drafted in formal Spanish for INM officers. The full English mirror copy (labeled Translation for reference only) lets the foreign traveler understand every paragraph before carrying or presenting it. The $5 USD plan includes a short summary; the $15 USD plan unlocks the full mirror copy."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Are editable Word or Google Docs files included?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "No. All plans deliver vector PDF files ready to print or carry on your phone. On the $15 USD plan, you can open your reference within 72 hours (up to 5 edits) to correct details and regenerate your PDFs at no extra cost."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How does 72-hour editing work and which fields can I modify?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "During the first 72 hours on the $15 USD plan (max 5 edits), you can update arrival/departure dates, arrival airport, address, purpose of visit, expense coverage, phone, occupation, issue city, relationship, paper size (Letter/A4), and passport typos. For security, only the guest's full name remains locked."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How do differentiated emails and dual Google Calendar reminders work?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Paid plans send separate emails: the host gets signing steps, copy checklist, and edit/delete links; the traveler gets a trip summary and recommendations (plus the Flight Summary Pocket Card PDF and two optional Google Calendar links in the $15 USD plan: 48 h before arrival and departure date)."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Why don't you ask for emails at the start, and what happens to my data?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "You can test the entire builder without entering any email. We only ask for emails when downloading or purchasing to send your PDFs and reference code. Online, all data is automatically deleted after 72 hours, or sooner if deleted manually from the top banner, email link, or Look up reference."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "What currency is charged and what is the refund policy?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "All prices are displayed and charged globally in US dollars (USD); your bank or PayPal automatically converts to your local currency. Because this is an instant-delivery digital PDF product, refunds are not available once files are delivered; however, we offer resend support and 72-hour editing on the $15 USD plan."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Which Mexican legal documents is this format based on?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "This tool is informational only and does not replace legal advice or guarantee admission. It references the Mexican Migration Law (Art. 52, section I and airport screening interviews), the Regulations of the Migration Law, and official INM and Chamber of Deputies portals."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Can I use this for a consular visa application or only at the airport?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "This version is specifically designed for airport entry into Mexico (addressed to the National Institute of Migration). If your nationality requires a visa in advance from a Mexican consulate, check your embassy or consulate requirements, as they may ask for specific formats, apostilles, or notarized letters."
+        }
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <!-- RV_ANALYTICS_BODY_START_SLOT -->
+
+  <header class="app-header" id="appHeader">
+    <div class="container header-inner">
+      <div class="brand-group">
+        <a href="https://rutasviajantes.com/" class="brand-logo-link" title="Rutas Viajantes" data-track="brand_home_click">
+          <img src="../logo.svg" alt="Rutas Viajantes" class="brand-logo" />
+        </a>
+        <div class="brand-text">
+          <h1 data-cms-key="appTitle">Mexico Invitation Letter Builder (Airport)</h1>
+          <div class="brand-meta">
+            <a href="https://rutasviajantes.com/" class="back-site-link" data-cms-key="backToSite" data-track="back_to_site">← Back to main site</a>
+            <span data-cms-key="appSubtitle">Desktop is recommended for the best viewing experience.</span>
+          </div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <div class="lang-toggle" role="group" data-cms-aria="ariaLangToggle" aria-label="Interface language">
+          <button id="langEs" type="button" aria-pressed="false" data-track="lang_switch_es">ES</button>
+          <button id="langEn" type="button" class="is-active" aria-pressed="true" data-track="lang_switch_en">EN</button>
+        </div>
+        <button type="button" class="btn" id="btnLookupFolio" data-cms-key="btnLookupFolio" data-track="lookup_folio_open">Look up reference</button>
+        <button type="button" class="btn" id="btnExample" data-cms-key="btnExample" data-track="load_example">Load example</button>
+        <button type="button" class="btn btn-danger" id="btnClear" data-cms-key="btnClear" data-track="clear_draft">Clear draft</button>
+        <button type="button" class="btn btn-primary" id="btnDownloadFreeHeader" data-cms-key="btnDownloadFree" data-track="cta_free_header">Download free PDF</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Admin-reorderable flow container (CSS flex order + visibility, listeners stay intact) -->
+  <div class="rv-layout-flow" id="layoutFlow">
+
+    <!-- BLOCK: short disclaimer -->
+    <div class="container notice-bar rv-flow-section" id="secNotice" data-section-id="notice" data-section-order="10" data-section-visible="true" data-track-block="notice" style="--sec-order:10; --sec-order-mobile:10;">
+      <div class="notice-box" data-cms-html="disclaimerShort">
+        This tool is not legal advice and does not guarantee admission into Mexico by the National Institute of Migration (INM). All deliverables are <strong>PDF</strong> only (no editable Word/Docs files). Your data is stored temporarily and automatically deleted after 72 hours (or sooner if deleted manually).
+      </div>
+    </div>
+
+    <!-- BLOCK: reference banner (hidden until .is-visible is added by JS) -->
+    <div class="container folio-banner rv-flow-section" id="folioBanner" data-section-id="folio-banner" data-section-order="20" data-section-visible="true" style="--sec-order:20; --sec-order-mobile:20;">
+      <div class="folio-card">
+        <div>
+          <strong data-cms-key="folioLabel">Download reference:</strong>
+          <span class="folio-code" id="folioCode">—</span>
+          ·
+          <span data-cms-key="ttlLabel">Auto-deletion in:</span>
+          <strong id="ttlCountdown">72:00:00</strong>
+          <span id="folioEditsLeft" class="folio-edits-badge" style="display:none;"></span>
+        </div>
+        <div class="folio-actions">
+          <button type="button" class="btn btn-sm" id="btnEditFolioBanner" style="display:none;" data-cms-key="btnEditFolioBanner" data-track="folio_edit_focus">Edit in form (72 h)</button>
+          <button type="button" class="btn btn-primary btn-sm" id="btnSaveFolioEdits" style="display:none;" data-cms-key="btnSaveFolioEdits" data-track="folio_save_edits">Save updated PDFs</button>
+          <button type="button" class="btn btn-sm" id="btnPrintBanner" style="display:none;" data-cms-key="btnPrintBanner" data-track="folio_print_banner">Print active PDF</button>
+          <button type="button" class="btn btn-danger btn-sm" id="btnDeleteNow" data-cms-key="btnDeleteNow" data-track="folio_delete_open">Delete my data now</button>
+        </div>
+      </div>
+    </div>
+
+    
+
+    <!-- BLOCK: 3 compact plan buttons -->
+    <section class="container rv-flow-section" id="secPlans" data-section-id="plans" data-section-order="40" data-section-visible="true" data-track-block="plans" aria-labelledby="plansHeading" style="--sec-order:40; --sec-order-mobile:40;">
+      <div class="plans-compact">
+        <div class="plans-bar">
+          <div>
+            <span class="plans-bar-label" id="plansHeading" data-cms-key="plansHeading">View PDF plans & deliverables (global one-time payment in USD)</span>
+            <span class="plans-bar-sub" data-cms-key="plansSub">Tap a plan to expand what is included. We deliver print- and phone-ready PDF files only (no editable Word/Docs). You can manually delete your data anytime.</span>
+          </div>
+          <div class="plan-tabs" role="tablist" data-cms-aria="ariaPlanTabs" aria-label="Available plans">
+            <button type="button" role="tab" class="plan-tab-btn" data-plan-tab="free" aria-expanded="false" aria-selected="false" aria-controls="planDrawer" data-track="plan_tab_free">
+              <span data-cms-key="tabFree">Draft</span>
+              <span class="tab-price" data-cms-key="p0Price">Free</span>
+            </button>
+            <button type="button" role="tab" class="plan-tab-btn" data-plan-tab="5" aria-expanded="false" aria-selected="false" aria-controls="planDrawer" data-track="plan_tab_5">
+              <span data-cms-key="tab5">Clean Letter</span>
+              <span class="tab-price" id="tabPrice5" data-cms-price="5">$5 USD</span>
+            </button>
+            <button type="button" role="tab" class="plan-tab-btn" data-plan-tab="15" aria-expanded="false" aria-selected="false" aria-controls="planDrawer" data-track="plan_tab_15">
+              <span data-cms-key="tab15">Full Entry Kit</span>
+              <span class="tab-price" id="tabPrice15" data-cms-price="15">$15 USD</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="plan-drawer" id="planDrawer" role="region" aria-live="polite">
+          <div class="plan-drawer-grid">
+            <div class="plan-drawer-info">
+              <h3 id="drawerTitle"></h3>
+              <p id="drawerDesc"></p>
+              <ul class="plan-list" id="drawerList"></ul>
+              <div class="trust-badges">
+                <span class="trust-pill" data-cms-key="badgeOneTime">Global one-time USD payment</span>
+                <span class="trust-pill" data-cms-key="badgeInstant">PDF files only</span>
+                <span class="trust-pill" data-cms-key="badgeAutoDel">Manual or 72 h auto-delete</span>
+              </div>
+            </div>
+            <div class="plan-drawer-cta">
+              <button type="button" class="btn btn-primary" id="drawerActionBtn" data-track="plan_drawer_cta"></button>
+              <button type="button" class="btn btn-sm" id="btnOpenSample" style="display:none;" data-cms-key="btnOpenSample" data-track="sample_modal_open">Preview what is included ($15 USD)</button>
+              <button type="button" class="btn btn-sm" id="drawerCloseBtn" data-cms-key="drawerClose" data-track="plan_drawer_close">Hide details</button>
+            </div>
+          </div>
+          <div class="payments-strip">
+            <span data-cms-key="payInfo">One-time USD charge (your bank or payment provider converts to your local currency):</span>
+            <div class="pay-methods">
+              <span class="pay-chip">Visa</span>
+              <span class="pay-chip">Mastercard</span>
+              <span class="pay-chip">Amex</span>
+              <span class="pay-chip">Apple Pay</span>
+              <span class="pay-chip">Google Pay</span>
+              <span class="pay-chip">PayPal</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- BLOCK: workspace (form + 3-slide live preview carousel) -->
+    <main class="container workspace rv-flow-section" id="secWorkspace" data-section-id="workspace" data-section-order="50" data-section-visible="true" data-workspace-layout="form-left" data-track-block="workspace" style="--sec-order:50; --sec-order-mobile:50;">
+      <section class="form-col" id="formCol" aria-label="Invitation letter form" data-cms-aria="ariaFormCol">
+        <div class="panel" data-form-step="progress">
+          <div class="progress-head">
+            <span data-cms-key="progressTitle">Ready for immigration</span>
+            <span id="progressPct">0%</span>
+          </div>
+          <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+          <p class="progress-note" data-cms-key="progressNote">Fill in the details and checklist. No email is required until you download or purchase.</p>
+        </div>
+
+        <!-- 1. Host details -->
+        <div class="panel" data-form-step="host">
+          <h2 data-cms-key="secHost">1. Host Details (Person inviting in Mexico)</h2>
+          <div class="grid-2">
+            <div class="field full" data-field-wrap="hostName">
+              <label for="hostName" data-cms-key="lblHostName">Full name (as shown on ID)</label>
+              <input type="text" id="hostName" data-req="1" maxlength="80" data-cms-placeholder="phHostName" placeholder="e.g., Carlos Alberto Ramírez Hernández" />
+            </div>
+            <div class="field" data-field-wrap="hostNat">
+              <label for="hostNat" data-cms-key="lblHostNat">Nationality / residency status</label>
+              <input type="text" id="hostNat" maxlength="40" data-req="1" data-cms-placeholder="phHostNat" placeholder="e.g., Mexican" />
+            </div>
+            <div class="field" data-field-wrap="hostIdType">
+              <label for="hostIdType" data-cms-key="lblHostIdType">Official ID type</label>
+              <select id="hostIdType">
+                <option value="Credencial para votar (INE)" data-cms-key="optIdIne">Mexican Voter ID (INE)</option>
+                <option value="Pasaporte mexicano" data-cms-key="optIdPass">Passport</option>
+                <option value="Tarjeta de Residente Permanente" data-cms-key="optIdPerm">Permanent Resident Card</option>
+                <option value="Tarjeta de Residente Temporal" data-cms-key="optIdTemp">Temporary Resident Card</option>
+              </select>
+            </div>
+            <div class="field" data-field-wrap="hostIdNum">
+              <label for="hostIdNum" data-cms-key="lblHostIdNum">ID number</label>
+              <input type="text" id="hostIdNum" data-req="1" maxlength="30" data-cms-placeholder="phHostIdNum" placeholder="e.g., IDMEX1234567890" />
+            </div>
+            <div class="field" data-field-wrap="hostJob">
+              <label for="hostJob" data-cms-key="lblHostJob">Occupation</label>
+              <input type="text" id="hostJob" maxlength="60" data-cms-placeholder="phHostJob" placeholder="e.g., Architect" />
+            </div>
+            <div class="field full" data-field-wrap="hostAddress">
+              <label for="hostAddress" data-cms-key="lblHostAddress">Full address in Mexico (street, number, neighborhood, zip, city, state)</label>
+              <input type="text" id="hostAddress" data-req="1" maxlength="200" data-cms-placeholder="phHostAddress" placeholder="e.g., Av. Chapultepec Sur 480, Col. Americana, 44160, Guadalajara, Jalisco" />
+            </div>
+            <div class="field full" data-field-wrap="hostPhone">
+              <label for="hostPhone" data-cms-key="lblHostPhone">Phone number in Mexico</label>
+              <input type="tel" id="hostPhone" data-req="1" maxlength="22" placeholder="+52 33 5550 1982" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Guest details -->
+        <div class="panel" data-form-step="guest">
+          <h2 data-cms-key="secGuest">2. Guest Details (Foreign traveler)</h2>
+          <div class="grid-2">
+            <div class="field full" data-field-wrap="guestName">
+              <label for="guestName" data-cms-key="lblGuestName">Full name (as shown on passport)</label>
+              <input type="text" id="guestName" data-req="1" maxlength="80" data-cms-placeholder="phGuestName" placeholder="e.g., Ana Sofía Gómez Torres" />
+              <span class="field-hint" id="guestNameLockHint" style="display:none; color:var(--rv-primary);" data-cms-key="guestNameLockHint">Locked to this reference during the 72-hour edit window. Other fields remain editable.</span>
+            </div>
+            <div class="field" data-field-wrap="guestNat">
+              <label for="guestNat" data-cms-key="lblGuestNat">Nationality</label>
+              <input type="text" id="guestNat" data-req="1" maxlength="60" data-cms-placeholder="phGuestNat" placeholder="e.g., Colombian" />
+            </div>
+            <div class="field" data-field-wrap="guestPassport">
+              <label for="guestPassport" data-cms-key="lblGuestPassport">Passport number</label>
+              <input type="text" id="guestPassport" maxlength="25" data-req="1" data-cms-placeholder="phGuestPassport" placeholder="e.g., AR982341" />
+            </div>
+            <div class="field" data-field-wrap="guestDob">
+              <label for="guestDob" data-cms-key="lblGuestDob">Date of birth</label>
+              <input type="date" id="guestDob" />
+            </div>
+            <div class="field" data-field-wrap="relationType">
+              <label for="relationType" data-cms-key="lblRelationType">Relationship type</label>
+              <select id="relationType">
+                <option value="amistad" data-cms-key="optRelFriend">Friendship</option>
+                <option value="pareja" data-cms-key="optRelPartner">Romantic partner</option>
+                <option value="familiar" data-cms-key="optRelFamily">Family</option>
+                <option value="negocios" data-cms-key="optRelBusiness">Business / professional</option>
+              </select>
+            </div>
+            <div class="field full" data-field-wrap="relation">
+              <label for="relation" data-cms-key="lblRelation">Brief relationship note (optional)</label>
+              <input type="text" id="relation" maxlength="120" data-cms-placeholder="phRelation" placeholder="e.g., Partner for 2 years / Sister / Project colleague" />
+            </div>
+          </div>
+
+          <div class="minor-box" id="minorBox" role="alert">
+            <strong>
+              <span data-cms-key="minorTitlePrefix">Notice: detected traveler is a minor (</span><span id="minorAge"></span><span data-cms-key="minorTitleSuffix"> years old)</span>
+            </strong>
+            <span data-cms-key="minorIntro">When minors under 18 enter Mexico, immigration officers often check extra documents:</span>
+            <ul>
+              <li data-cms-key="minorLi1">Valid passport for the minor and, ideally, a copy of their birth certificate.</li>
+              <li data-cms-key="minorLi2">If traveling alone or with only one parent or a third party, carry signed/notarized travel consent from legal guardians (and check Mexico’s SAM form rules if applicable).</li>
+              <li data-cms-key="minorLi3">Always verify exit requirements in the departure country and current rules on the official INM portal.</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- 3. Airport entry details -->
+        <div class="panel" data-form-step="trip">
+          <h2 data-cms-key="secTrip">3. Airport Entry Details</h2>
+          <div class="grid-2">
+            <div class="field full" data-field-wrap="airport">
+              <label for="airportCode" data-cms-key="lblAirport">IATA code (optional) or arrival airport</label>
+              <div class="iata-row">
+                <input type="text" id="airportCode" maxlength="3" data-cms-placeholder="phIata" placeholder="e.g., TIJ" style="text-transform:uppercase; font-family:ui-monospace, monospace; text-align:center;" data-cms-aria="ariaIata" aria-label="3-letter IATA code" />
+                <select id="airport">
+                  <option value="Otro" data-cms-key="optAirportOther">Other international airport</option>
+                </select>
+              </div>
+              <span class="field-hint" data-cms-key="iataHint">Type the 3-letter IATA code (e.g., TIJ, SJD, CTM, GDL, CUN) to auto-select it.</span>
+            </div>
+
+            <div class="field full" id="airportCustomWrap" style="display:none;" data-field-wrap="airportCustom">
+              <label for="airportCustom" data-cms-key="lblAirportCustom">Enter the arrival airport name</label>
+              <input type="text" id="airportCustom" maxlength="100" data-cms-placeholder="phAirportCustom" placeholder="e.g., Hermosillo International Airport (HMO)" />
+            </div>
+
+            <div class="field" data-field-wrap="dateIn">
+              <label for="dateIn" data-cms-key="lblDateIn">Arrival date</label>
+              <input type="date" id="dateIn" data-req="1" />
+            </div>
+            <div class="field" data-field-wrap="dateOut">
+              <label for="dateOut" data-cms-key="lblDateOut">Departure (return) date</label>
+              <input type="date" id="dateOut" data-req="1" />
+            </div>
+            <div class="field" data-field-wrap="purpose">
+              <label for="purpose" data-cms-key="lblPurpose">Main purpose of visit</label>
+              <select id="purpose">
+                <option value="turismo y visita personal, sin realizar actividades remuneradas" data-cms-key="optPurpTourism">Tourism / personal visit</option>
+                <option value="visita familiar, sin realizar actividades remuneradas" data-cms-key="optPurpFamily">Family visit</option>
+                <option value="asistencia a un evento social o familiar, sin realizar actividades remuneradas" data-cms-key="optPurpEvent">Social / family event</option>
+                <option value="reuniones informativas o actividades de negocios no remuneradas en México" data-cms-key="optPurpBusiness">Unpaid business meetings in Mexico</option>
+              </select>
+            </div>
+            <div class="field" data-field-wrap="expenses">
+              <label for="expenses" data-cms-key="lblExpenses">Who covers the expenses?</label>
+              <select id="expenses">
+                <option value="guest" data-cms-key="optExpGuest">Traveler covers their own expenses</option>
+                <option value="host" data-cms-key="optExpHost">Host covers lodging and expenses</option>
+                <option value="shared" data-cms-key="optExpShared">Shared expenses (host provides lodging)</option>
+              </select>
+            </div>
+            <div class="field full" data-field-wrap="issueCity">
+              <label for="issueCity" data-cms-key="lblIssueCity">City where letter is issued</label>
+              <input type="text" id="issueCity" maxlength="60" data-cms-placeholder="phIssueCity" placeholder="e.g., Guadalajara, Jalisco" />
+            </div>
+          </div>
+          <div id="tripAlert" class="alert-pill" role="status" aria-live="polite"></div>
+        </div>
+
+        <!-- 4. Checklist -->
+        <div class="panel" data-form-step="checklist">
+          <h2 data-cms-key="secChecklist">4. Recommended Supporting Documents Checklist</h2>
+          <ul class="checklist">
+            <li><label><input type="checkbox" class="chk-annex" id="chk1" data-track="chk_toggle" /> <span data-cms-key="chk1">Legible copy of the host’s official ID (INE or passport)</span></label></li>
+            <li><label><input type="checkbox" class="chk-annex" id="chk2" data-track="chk_toggle" /> <span data-cms-key="chk2">Recent proof of address in Mexico (no older than 3 months)</span></label></li>
+            <li><label><input type="checkbox" class="chk-annex" id="chk3" data-track="chk_toggle" /> <span data-cms-key="chk3">Confirmed return / onward ticket out of Mexico</span></label></li>
+            <li><label><input type="checkbox" class="chk-annex" id="chk4" data-track="chk_toggle" /> <span data-cms-key="chk4">Valid traveler passport</span></label></li>
+            <li><label><input type="checkbox" class="chk-annex" id="chk5" data-track="chk_toggle" /> <span data-cms-key="chk5">Proof of funds or extra bookings (if applicable)</span></label></li>
+          </ul>
+        </div>
+
+        <!-- 5. Signature -->
+        <div class="panel" data-form-step="signature">
+          <h2 data-cms-key="secSig">5. Host Digital Signature (optional in draft)</h2>
+          <div class="sig-wrap"><canvas id="sigCanvas" width="600" height="160"></canvas></div>
+          <div class="sig-actions">
+            <span data-cms-key="sigHint">Draw with mouse or finger. Paid tiers ($5 & $15 USD) export without watermark.</span>
+            <button type="button" class="btn btn-sm" id="btnClearSig" data-cms-key="btnClearSig" data-track="sig_clear">Clear signature</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right column: 3-slide live preview carousel -->
+      <aside class="preview-col" id="previewCol" aria-label="Live document previews" data-cms-aria="ariaPreviewCol">
+        <div class="preview-toolbar">
+          <span class="preview-toolbar-label" id="previewSlideTitle" data-cms-key="slideTitleEs">Official Preview (Spanish for INM)</span>
+          <div class="preview-toolbar-controls" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <label class="paper-size-wrap" data-cms-title="paperSizeTitle" title="Paper size selector enabled in $5 and $15 USD plans">
+              <span data-cms-key="paperLabel">Paper:</span>
+              <select id="paperSizeSelect" disabled data-track="paper_size_change">
+                <option value="letter" data-cms-key="paperLetter">Letter</option>
+                <option value="a4" data-cms-key="paperA4">A4</option>
+              </select>
+            </label>
+            <span id="daysBadge" style="font-size:0.8rem; font-weight:700; color:var(--rv-primary);"></span>
+          </div>
+        </div>
+
+        <div class="carousel-nav" role="tablist" data-cms-aria="ariaCarouselTabs" aria-label="Document preview slides">
+          <button type="button" class="carousel-arrow" id="slidePrev" data-cms-aria="ariaSlidePrev" aria-label="Previous preview" data-track="carousel_prev">‹</button>
+          <div class="carousel-tabs">
+            <button type="button" role="tab" class="carousel-tab is-active" data-slide-btn="es" aria-selected="true" aria-controls="slideEs" data-cms-key="tabSlideEs" data-track="carousel_tab_es">1. Spanish (INM)</button>
+            <button type="button" role="tab" class="carousel-tab" data-slide-btn="en" aria-selected="false" aria-controls="slideEn" data-cms-key="tabSlideEn" data-track="carousel_tab_en">2. English Copy</button>
+            <button type="button" role="tab" class="carousel-tab" data-slide-btn="pocket" aria-selected="false" aria-controls="slidePocket" data-cms-key="tabSlidePocket" data-track="carousel_tab_pocket">3. Pocket Card</button>
+          </div>
+          <button type="button" class="carousel-arrow" id="slideNext" data-cms-aria="ariaSlideNext" aria-label="Next preview" data-track="carousel_next">›</button>
+        </div>
+
+        <!-- SLIDE 1: Official Spanish Preview (always Spanish for INM) -->
+        <div class="carousel-slide is-active" id="slideEs" data-slide="es" role="tabpanel">
+          <div class="letter-sheet" id="letterSheet" lang="es">
+            <div class="watermark" aria-hidden="true">
+              <span>BORRADOR GRATUITO<br />RUTASVIAJANTES.COM</span>
+            </div>
+
+            <div class="letter-content">
+              <div class="letter-date" id="pvDate"></div>
+              <div class="letter-to">
+                A las autoridades del Instituto Nacional de Migración (INM)<br />
+                <span id="pvAirport">Aeropuerto Internacional de la Ciudad de México (AICM - MEX)</span><br />
+                Presente.
+              </div>
+
+              <div class="letter-body" id="letterBodyBase">
+                <p>
+                  Por medio de la presente, yo, <strong id="pvHostName"></strong>, de nacionalidad
+                  <span id="pvHostNat"></span>, identificándome con <span id="pvHostIdType"></span>
+                  número <strong id="pvHostIdNum"></strong><span id="pvHostJobWrap"></span>, con domicilio en
+                  <span id="pvHostAddress"></span> y teléfono <span id="pvHostPhone"></span>;
+                  emito formalmente la presente <strong>carta de invitación</strong> a favor de:
+                </p>
+
+                <div class="letter-data-box">
+                  <div><strong>Nombre completo:</strong> <span id="pvGuestName"></span></div>
+                  <div><strong>Nacionalidad:</strong> <span id="pvGuestNat"></span></div>
+                  <div><strong>Número de pasaporte:</strong> <span id="pvGuestPassport"></span></div>
+                  <div id="pvGuestDobRow"><strong>Fecha de nacimiento:</strong> <span id="pvGuestDob"></span></div>
+                  <div><strong>Vínculo con quien invita:</strong> <span id="pvRelation"></span></div>
+                </div>
+
+                <p>
+                  El motivo de la visita es <span id="pvPurpose"></span>, ingresando a territorio nacional el día
+                  <strong id="pvDateIn"></strong> y con fecha prevista de salida el día
+                  <strong id="pvDateOut"></strong><span id="pvDaysText"></span>.
+                </p>
+
+                <p>
+                  Durante su estancia, la persona invitada se hospedará en el domicilio señalado en el primer párrafo
+                  de este documento. <span id="pvExpenses"></span>
+                </p>
+
+                <p>
+                  Asimismo, manifiesto que la persona invitada respetará las disposiciones migratorias vigentes en
+                  los Estados Unidos Mexicanos y regresará a su país de origen o destino final dentro del plazo
+                  autorizado por la autoridad migratoria.
+                </p>
+
+                <p>
+                  Quedo a su entera disposición en los datos de contacto arriba indicados para confirmar cualquier
+                  información adicional que sea requerida en el filtro migratorio.
+                </p>
+              </div>
+
+              <div class="letter-sig">
+                <p style="margin:0 0 8px;">Atentamente,</p>
+                <img id="pvSigImg" alt="Host signature" style="display:none;" />
+                <div class="sig-line"></div>
+                <strong id="pvSigName"></strong><br />
+                <span style="font-size:0.84rem;" id="pvSigId"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SLIDE 2: English Copy (blurred in Free, summary in $5, full in $15) -->
+        <div class="carousel-slide" data-slide="en" id="slideEn" role="tabpanel">
+          <div class="letter-sheet" id="letterSheetEn" lang="en">
+            <div class="lock-overlay" id="enLockOverlay">
+              <div class="lock-card">
+                <h3 id="enLockTitle" data-cms-key="enLockTitle">English Reference Copy</h3>
+                <p id="enLockDesc" data-cms-key="enLockDesc">Unlock a short English summary in the $5 USD plan, or the full word-for-word mirror copy in the $15 USD Full Entry Kit.</p>
+                <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
+                  <button type="button" class="btn btn-sm" id="btnUnlockEn5" data-cms-key="btnUnlockEn5" data-track="unlock_en_5">Get Summary ($5 USD)</button>
+                  <button type="button" class="btn btn-primary btn-sm" id="btnUnlockEn15" data-cms-key="btnUnlockEn15" data-track="unlock_en_15">Unlock Full ($15 USD)</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="letter-content lock-blur" id="enLetterContent">
+              <div class="en-summary-banner" id="enBannerText">
+                <strong>Translation for reference only.</strong> The official document presented at Mexican airports is the Spanish letter.
+              </div>
+              <div class="letter-date" id="pvEnDate"></div>
+              <div class="letter-to">
+                To the authorities of the National Institute of Migration (INM)<br />
+                <span id="pvEnAirport">Mexico City International Airport (MEX)</span>
+              </div>
+              <div class="letter-body" id="pvEnSummaryOnly" style="display:none;">
+                <p><strong>Short Summary:</strong> <span id="pvEnSumHost"></span> invites <span id="pvEnSumGuest"></span> (passport <span id="pvEnSumPass"></span>) to visit Mexico from <span id="pvEnSumIn"></span> to <span id="pvEnSumOut"></span><span id="pvEnSumDays"></span>, staying at <span id="pvEnSumAddr"></span>.</p>
+                <p style="font-size:0.84rem; color:#4b5563;"><em>The full line-by-line English mirror copy is included in the $15 USD Full Entry Kit.</em></p>
+              </div>
+              <div class="letter-body" id="pvEnFullBody">
+                <p>
+                  By means of this letter, I, <strong id="pvEnHostName"></strong>, nationality
+                  <span id="pvEnHostNat"></span>, identifying myself with <span id="pvEnHostIdType"></span>
+                  number <strong id="pvEnHostIdNum"></strong><span id="pvEnHostJobWrap"></span>, residing at
+                  <span id="pvEnHostAddress"></span> and phone <span id="pvEnHostPhone"></span>,
+                  formally extend this <strong>invitation letter</strong> to:
+                </p>
+
+                <div class="letter-data-box">
+                  <div><strong>Full name:</strong> <span id="pvEnGuestName"></span></div>
+                  <div><strong>Nationality:</strong> <span id="pvEnGuestNat"></span></div>
+                  <div><strong>Passport number:</strong> <span id="pvEnGuestPassport"></span></div>
+                  <div id="pvEnGuestDobRow"><strong>Date of birth:</strong> <span id="pvEnGuestDob"></span></div>
+                  <div><strong>Relationship to host:</strong> <span id="pvEnRelation"></span></div>
+                </div>
+
+                <p>
+                  The purpose of the visit is <span id="pvEnPurpose"></span>, arriving in Mexico on
+                  <strong id="pvEnDateIn"></strong> with an expected departure date of
+                  <strong id="pvEnDateOut"></strong><span id="pvEnDaysText"></span>.
+                </p>
+
+                <p>
+                  During their stay, the invited guest will stay at the address stated above.
+                  <span id="pvEnExpenses"></span>
+                </p>
+
+                <p>
+                  I confirm that the invited guest will comply with Mexican immigration regulations and depart
+                  within the period authorized by immigration authorities.
+                </p>
+
+                <p>
+                  I remain available at the contact details listed above to confirm any additional information
+                  required during airport screening.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SLIDE 3: Flight Summary Pocket Card -->
+        <div class="carousel-slide" data-slide="pocket" id="slidePocket" role="tabpanel">
+          <div class="pocket-sheet">
+            <div class="pocket-ribbon" id="pocketRibbon">
+              <span data-cms-html="pocketRibbonText"><strong>Partial preview ($15 USD Kit)</strong> — full unlock and PDF download only in $15 USD.</span>
+              <button type="button" class="btn btn-primary btn-sm" id="btnBuyPocket15" data-cms-key="btnBuyPocket15" data-track="unlock_pocket_ribbon_15">Get $15 USD Kit</button>
+            </div>
+
+            <div class="pocket-card-frame">
+              <div class="pocket-head">
+                <small data-cms-key="pocketKicker">Rutas Viajantes · Flight Summary</small>
+                <h3 data-cms-key="pocketHeading">Immigration Pocket Card</h3>
+              </div>
+              <div class="pocket-body">
+                <div class="pocket-row">
+                  <label data-cms-key="pkLblGuest">Traveler (as on passport)</label>
+                  <span id="pkGuestName">[Guest name]</span>
+                </div>
+                <div class="pocket-grid-2">
+                  <div class="pocket-row">
+                    <label data-cms-key="pkLblPassport">Passport</label>
+                    <span id="pkPassport">—</span>
+                  </div>
+                  <div class="pocket-row">
+                    <label data-cms-key="pkLblRelation">Relationship</label>
+                    <span id="pkRelation">—</span>
+                  </div>
+                </div>
+                <div class="pocket-grid-2">
+                  <div class="pocket-row">
+                    <label data-cms-key="pkLblDateIn">Arrival date</label>
+                    <span id="pkDateIn">—</span>
+                  </div>
+                  <div class="pocket-row">
+                    <label data-cms-key="pkLblDateOut">Departure date</label>
+                    <span id="pkDateOut">—</span>
+                  </div>
+                </div>
+                <div class="pocket-row">
+                  <label data-cms-key="pkLblAirport">Arrival airport</label>
+                  <span id="pkAirport">—</span>
+                </div>
+                <div class="pocket-row">
+                  <label data-cms-key="pkLblHost">Host in Mexico</label>
+                  <span id="pkHostName">[Host name]</span>
+                </div>
+                <div class="pocket-row">
+                  <label data-cms-key="pkLblPhone">Host phone (Mexico)</label>
+                  <span id="pkHostPhone">—</span>
+                </div>
+                <div class="pocket-row">
+                  <label data-cms-key="pkLblAddress">Address in Mexico</label>
+                  <span id="pkHostAddress">—</span>
+                </div>
+                <div class="pocket-row">
+                  <label data-cms-key="pkLblExpenses">Expenses covered by</label>
+                  <span id="pkExpenses">—</span>
+                </div>
+              </div>
+              <div class="pocket-tip" data-cms-key="pocketTip">
+                Tip: Save this PDF offline on your phone so your answers match your signed Spanish letter at the INM counter.
+              </div>
+              <div class="pocket-blur-gate" id="pocketBlurGate">
+                <h4 data-cms-key="pocketGateTitle">Pocket Card Preview Locked</h4>
+                <p data-cms-key="pocketGateDesc">Unlock all your key trip details and the offline-ready PDF download with the $15 USD Full Entry Kit.</p>
+                <button type="button" class="btn btn-primary btn-sm" id="btnUnlockPocketGate" data-cms-key="btnUnlockPocketGate" data-track="unlock_pocket_gate_15">Unlock ($15 USD)</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="printActionRow" style="display:none; margin-top:10px; justify-content:flex-end; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-primary btn-sm" id="btnPrintActive" data-cms-key="btnPrintActive" data-track="print_active_pdf">Print / Save active PDF</button>
+        </div>
+      </aside>
+    </main>
+
+<!-- NEW BLOCK: benefits (reorderable/hideable from admin panel) -->
+    <section class="container rv-flow-section benefits-section" id="secBenefits" data-section-id="benefits" data-section-order="30" data-section-visible="true" data-track-block="benefits" aria-labelledby="benefitsHeading" style="--sec-order:30; --sec-order-mobile:30;">
+      <div class="panel benefits-panel">
+        <div class="benefits-head">
+          <h2 id="benefitsHeading" data-cms-key="benefitsHeading">Why build your letter here?</h2>
+          <p data-cms-key="benefitsSub">Designed to help you arrive at INM airport screening with clear, consistent documents and no subscription.</p>
+        </div>
+        <div class="benefits-grid">
+          <article class="benefit-card" data-card-id="ben1">
+            <h3 data-cms-key="ben1Title">100% INM-ready PDF</h3>
+            <p data-cms-key="ben1Desc">Formal Spanish format with live preview, stay-length validations (up to 180 days), and Letter/A4 size selector on paid tiers.</p>
+          </article>
+          <article class="benefit-card" data-card-id="ben2">
+            <h3 data-cms-key="ben2Title">72-hour privacy by design</h3>
+            <p data-cms-key="ben2Desc">Test the entire builder without entering an email. Your data auto-deletes after 72 h or instantly with one click.</p>
+          </article>
+          <article class="benefit-card" data-card-id="ben3">
+            <h3 data-cms-key="ben3Title">Built for foreign travelers</h3>
+            <p data-cms-key="ben3Desc">English mirror copy, phone-friendly Flight Summary Pocket Card, and dual Google Calendar reminders in the Full Entry Kit.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+    <!-- BLOCK: mirrored FAQ (10 items synced 1:1 with #schemaFaq) -->
+    <section class="container rv-flow-section" id="secFaq" data-section-id="faq" data-section-order="60" data-section-visible="true" data-track-block="faq" aria-labelledby="faqHeading" style="--sec-order:60; --sec-order-mobile:60;">
+      <div class="faq-section">
+        <h2 id="faqHeading" data-cms-key="faqHeading">FAQ, Deliverables & Legal Reference</h2>
+        <p data-cms-key="faqSub">Exact details on every included PDF file, payment/refund policies, and the Mexican regulations used as reference for this letter.</p>
+
+        <div class="faq-list">
+          <details class="faq-item" id="faqItem1" data-track="faq_toggle" data-faq-id="f1">
+            <summary data-cms-key="f1Q">What do I receive in each plan (Free, $5 USD, and $15 USD)?</summary>
+            <div class="faq-body" data-cms-html="f1A">
+              <ul>
+                <li><strong>Free:</strong> live preview in the 3-slide carousel (including a partial preview of the <em>Flight Summary</em> Pocket Card), validations, interactive checklist, watermarked PDF draft, basic confirmation, and instant manual data deletion.</li>
+                <li><strong>$5 USD (one-time payment):</strong> clean PDF without watermark, Letter/A4 paper size selector, embedded host digital signature, legal basis document, <strong>short English summary</strong>, differentiated host and guest emails, and instant manual deletion.</li>
+                <li><strong>$15 USD (one-time payment):</strong> everything in the $5 USD plan, plus the <strong>full English mirror copy</strong>, full and downloadable <strong>Flight Summary Pocket Card PDF</strong>, brief immigration FAQ guide (INM), differentiated host/guest emails with dual Google Calendar reminders (<strong>48 h before arrival + departure date</strong>), and 72-hour editing (max 5 edits) locked only to the guest’s full name.</li>
+              </ul>
+            </div>
+          </details>
+
+          <details class="faq-item" id="faqItem2" data-track="faq_toggle" data-faq-id="f2">
+            <summary data-cms-key="f2Q">What is the Flight Summary pocket card for?</summary>
+            <div class="faq-body" data-cms-html="f2A">
+              It is a compact 1-page PDF designed for your phone screen or printing. It displays your exact key details from the letter (host name, Mexico phone, full address, travel dates, relationship, and passport number) so you can answer INM screening questions calmly and without contradictions. You can view a partial preview for free; unlocking all details and downloading it as a PDF are included in the $15 USD Full Entry Kit.
+            </div>
+          </details>
+
+          <details class="faq-item" id="faqItem3" data-track="faq_toggle" data-faq-id="f3">
+            <summary data-cms-key="f3Q">What is the English mirror copy for?</summary>
+            <div class="faq-body" data-cms-html="f3A">
+              The letter presented at Mexican airports is always drafted in formal Spanish for INM officers. The full English mirror copy (labeled <em>Translation for reference only</em>) lets the foreign traveler understand every paragraph before carrying or presenting it. The $5 USD plan includes a short summary; the $15 USD plan unlocks the full mirror copy.
+            </div>
+          </details>
+
+          <details class="faq-item" id="faqItem4" data-track="faq_toggle" data-faq-id="f4">
+            <summary data-cms-key="f4Q">Are editable Word or Google Docs files included?</summary>
+            <div class="faq-body" data-cms-html="f4A">
+              No. All plans deliver vector <strong>PDF</strong> files only, ready to print or carry on your phone. On the $15 USD plan, you can open your reference within 72 hours (up to 5 edits) to correct details and regenerate your PDFs at no extra cost.
+            </div>
+          </details>
+
+          <details class="faq-item" id="faqItem5" data-track="faq_toggle" data-faq-id="f5">
+            <summary data-cms-key="f5Q">How does 72-hour editing work and which fields can I modify?</summary>
+            <div class="faq-body" data-cms-html="f5A">
+              During the first 72 hours on the $15 USD plan (max <strong>5 edits</strong>), you can update <strong>arrival/departure dates, arrival airport, address, purpose of visit, expense coverage, phone, occupation, issue city, relationship, paper size (Letter/A4), and passport typos</strong>. For security, only the <strong>guest’s full name</strong> remains locked and cannot be changed.
+            </div>
+          </details>
+
+          <details class="faq-item" id="faqItem6" data-track="faq_toggle" data-faq-id="f6">
+            <summary data-cms-key="f6Q">How do differentiated emails and dual Google Calendar reminders work?</summary>
+            <div class="faq-body" data-cms-html="f6A">
+              Paid plans send differentiated emails:
+              <ul>
+                <li><strong>Host email:</strong> signing instructions and which copies to share (ID and proof of address), an <em>Edit reference</em> button ($15 USD plan), and a <em>Delete my data</em> button.</li>
+                <li><strong>Guest email:</strong> trip summary with address, dates, purpose, and recommendations (plus the <em>Flight Summary</em> PDF in the $15 USD Kit).</li>
+                <li><strong>Dual Google Calendar reminders ($15 USD):</strong> two optional links scheduled for <strong>48 hours before arrival</strong> and the <strong>scheduled departure date</strong>.</li>
+              </ul>
+            </div>
+          </details>
+
+          <details class="faq-item" id="faqItem7" data-track="faq_toggle" data-faq-id="f7">
+            <summary data-cms-key="f7Q">Why don’t you ask for emails at the start, and what happens to my data?</summary>
+            <div class="faq-body" data-cms-html="f7A">
+              You can test the entire tool without entering any email. We only ask for emails in a quick prompt when downloading or purchasing so we can send the PDFs and your reference code to both host and guest. Online, all data is automatically deleted after 72 hours — or sooner if you delete it manually from the top banner, email link, or <em>“Look up reference.”</em>
+            </div>
+          </details>
+
+          <details class="faq-item" id="faqItem8" data-track="faq_toggle" data-faq-id="f8">
+            <summary data-cms-key="f8Q">What currency is charged and what is the refund policy?</summary>
+            <div class="faq-body" data-cms-html="f8A">
+              All prices are displayed and charged globally in <strong>US dollars (USD)</strong> to keep pricing uniform across countries; your bank or PayPal automatically converts the amount to your local currency at checkout. Because this is an <strong>instant-delivery digital product</strong>, refunds are not available once files have been generated and delivered; however, we offer resend support through our communication channels and 72-hour editing on the $15 USD plan.
+            </div>
+          </details>
+
+          <details class="faq-item" id="faqItem9" data-track="faq_toggle" data-faq-id="f9">
+            <summary data-cms-key="f9Q">Which Mexican legal documents is this format based on?</summary>
+            <div class="faq-body" data-cms-html="f9A">
+              This tool is informational only and does not replace legal advice or guarantee admission. The structure references general rules for visitors without permission to perform remunerated activities (stays up to 180 days):
+              <ul>
+                <li><strong>Migration Law (Ley de Migración, Mexico):</strong> provisions covering entry and stay conditions as a <em>Visitor without permission to perform remunerated activities</em> (Art. 52, section I) and immigration screening interviews.</li>
+                <li><strong>Regulations of the Migration Law (Reglamento de la Ley de Migración):</strong> guidelines on documenting purpose of travel, lodging address, and departure from Mexico.</li>
+                <li><strong>Official portals (INM & Chamber of Deputies):</strong> always check the current official text before traveling.</li>
+              </ul>
+            </div>
+          </details>
+
+          <details class="faq-item" id="faqItem10" data-track="faq_toggle" data-faq-id="f10">
+            <summary data-cms-key="f10Q">Can I use this for a consular visa application or only at the airport?</summary>
+            <div class="faq-body" data-cms-html="f10A">
+              This version is specifically designed for <strong>airport entry into Mexico</strong> (addressed to the National Institute of Migration). If your nationality requires a visa in advance from a Mexican consulate, check your embassy or consulate requirements, as they may ask for specific formats, apostilles, or notarized letters.
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+  </div><!-- /.rv-layout-flow -->
+
+  <footer class="container app-footer">
+    <div class="footer-inner">
+      <div data-cms-html="disclaimerFooter"><strong>Data responsibility:</strong> All data provided must be real and truthful. Rutas Viajantes is not responsible for misuse of the information by the applicant or false data used to generate a letter; all information entered is the sole and exclusive responsibility of the applicant.</div>
+      <div class="footer-links">
+        <a href="https://rutasviajantes.com/politica-de-afiliados/" target="_blank" rel="noopener noreferrer" data-cms-key="linkAff">Affiliate & monetization policy</a>
+        <a href="https://rutasviajantes.com/descargo-de-responsabilidades/" target="_blank" rel="noopener noreferrer" data-cms-key="linkDisc">Disclaimer</a>
+        <a href="https://rutasviajantes.com/politica-de-privacidad/" target="_blank" rel="noopener noreferrer" data-cms-key="linkPriv">Privacy policy</a>
+        <a href="https://rutasviajantes.com/contacto/" target="_blank" rel="noopener noreferrer" data-cms-key="linkContact">Contact</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- MODAL 1: Emails on download/checkout -->
+  <div class="modal-backdrop" id="checkoutModal" role="dialog" aria-modal="true" aria-labelledby="checkoutModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="checkoutModalTitle"></h3>
+        <button type="button" class="modal-close" data-close-modal="checkoutModal" data-cms-aria="ariaClose" aria-label="Close">×</button>
+      </div>
+      <p id="checkoutPlanSummary" style="margin:0 0 10px; font-size:0.84rem; color:var(--rv-secondary);"></p>
+      <div class="info-callout" data-cms-html="checkoutInfoCallout">
+        Paid plans send <strong>differentiated emails</strong> (host vs. guest). The Full Entry Kit ($15 USD) adds <strong>dual Google Calendar reminders</strong> (48 h before arrival + departure date). All deliverables are <strong>100% PDF</strong>.
+      </div>
+
+      <div class="field" style="margin-bottom:10px;">
+        <label for="dlHostEmail" data-cms-key="lblHostEmailModal">Host email address</label>
+        <input type="email" id="dlHostEmail" maxlength="80" data-cms-placeholder="phHostEmail" placeholder="host@example.com" />
+      </div>
+      <div class="field" style="margin-bottom:10px;">
+        <label for="dlGuestEmail" data-cms-key="lblGuestEmailModal">Guest email address (optional on free draft)</label>
+        <input type="email" id="dlGuestEmail" maxlength="80" data-cms-placeholder="phGuestEmail" placeholder="traveler@example.com" />
+      </div>
+
+      <div class="cf-turnstile" data-sitekey="0x4AAAAAAG5v0nruVagV_xvv" data-theme="light" style="margin:8px 0;"></div>
+      <div id="checkoutAlert" class="alert-pill" role="status" aria-live="polite"></div>
+
+      <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:14px; flex-wrap:wrap;">
+        <button type="button" class="btn" data-close-modal="checkoutModal" data-cms-key="btnCancel">Cancel</button>
+        <button type="button" class="btn btn-primary" id="checkoutConfirmBtn" data-track="checkout_confirm"></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: Sample of $15 USD Kit -->
+  <div class="modal-backdrop" id="sampleModal" role="dialog" aria-modal="true" aria-labelledby="sampleModalTitle">
+    <div class="modal-card is-wide">
+      <div class="modal-head">
+        <h3 id="sampleModalTitle" data-cms-key="sampleModalTitle">Preview of Full Entry Kit ($15 USD · one-time payment)</h3>
+        <button type="button" class="modal-close" data-close-modal="sampleModal" data-cms-aria="ariaClose" aria-label="Close">×</button>
+      </div>
+      <p class="sample-note" style="margin-bottom:10px;" data-cms-key="sampleIntro">Everything included to prepare calmly for airport screening in Mexico (100% PDF):</p>
+
+      <div class="sample-box">
+        <h4 data-cms-key="sampleB1Title">1. Full English mirror copy (reference for the traveler)</h4>
+        <div class="sample-quote" data-cms-key="sampleB1Quote">"Translation for reference only — By means of this letter, I formally extend this invitation to Ana Sofía Gómez Torres to visit Mexico, staying at the address stated above..."</div>
+      </div>
+
+      <div class="sample-box">
+        <h4 data-cms-key="sampleB2Title">2. Flight Summary Pocket Card (PDF)</h4>
+        <p class="sample-note" data-cms-html="sampleB2Desc">See a partial live preview right now in <strong>Slide 3 (Pocket Card)</strong> of the preview carousel; the full unlocked PDF is optimized for phone screens and offline access.</p>
+      </div>
+
+      <div class="sample-box">
+        <h4 data-cms-key="sampleB3Title">3. Excerpt from the immigration FAQ guide (INM)</h4>
+        <ul style="margin:4px 0 0 18px; padding:0;" data-cms-html="sampleB3List">
+          <li><em>What is the purpose of your trip and how long are you staying?</em> — Keep your answer exact and consistent with your return ticket dates.</li>
+          <li><em>Where will you stay?</em> — Keep the full address and host phone number handy.</li>
+          <li><em>Who covers your travel expenses?</em> — Make sure it matches what is stated in the letter and your proof of funds.</li>
+        </ul>
+      </div>
+
+      <div class="sample-box">
+        <h4 data-cms-key="sampleB4Title">4. Differentiated emails & dual Google Calendar reminders</h4>
+        <ul style="margin:4px 0 0 18px; padding:0;" data-cms-html="sampleB4List">
+          <li>Host receives signing instructions and a short checklist of what copies to send (ID & proof of address).</li>
+          <li>Traveler receives the <em>Flight Summary</em> Pocket Card PDF plus two optional calendar buttons: <strong>48 h before arrival</strong> and <strong>departure date</strong>.</li>
+          <li>Direct links to <strong>edit your details for 72 h</strong> (only guest name locked, max 5 edits) or <strong>delete your data immediately</strong>.</li>
+        </ul>
+      </div>
+
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:12px;">
+        <button type="button" class="btn" data-close-modal="sampleModal" data-cms-key="btnClose">Close</button>
+        <button type="button" class="btn btn-primary" id="sampleBuyBtn" data-cms-key="sampleBuyBtn" data-track="sample_buy_15">Choose Full Kit ($15 USD)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: Look up reference (routes to inline form editing or delete) -->
+  <div class="modal-backdrop" id="folioModal" role="dialog" aria-modal="true" aria-labelledby="folioModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="folioModalTitle" data-cms-key="folioModalTitle">Look up download reference</h3>
+        <button type="button" class="modal-close" data-close-modal="folioModal" data-cms-aria="ariaClose" aria-label="Close">×</button>
+      </div>
+      <p style="margin:0; font-size:0.84rem; color:var(--rv-secondary);" data-cms-key="folioModalDesc">Enter the reference code from your emails. From here you can load your reference into the form to edit allowed details ($15 USD plan) or permanently delete your data.</p>
+      <div class="modal-row">
+        <input type="text" id="folioSearchInput" maxlength="12" data-cms-placeholder="phFolioSearch" placeholder="e.g., RV-A1B2C3" />
+        <button type="button" class="btn btn-primary" id="folioSearchBtn" data-cms-key="folioSearchBtn" data-track="folio_search_submit">Search</button>
+      </div>
+      <div id="folioSearchResult" class="alert-pill" role="status" aria-live="polite"></div>
+      <p id="folioSearchEditsHint" class="field-hint" style="display:none; margin-top:6px;"></p>
+      <div id="folioModalActions" style="display:none; margin-top:12px; justify-content:flex-end; gap:8px; flex-wrap:wrap;">
+        <button type="button" class="btn btn-sm" id="btnEditFromFolioModal" style="display:none;" data-cms-key="btnEditFromFolioModal" data-track="folio_modal_edit">Edit in form</button>
+        <button type="button" class="btn btn-danger btn-sm" id="btnDeleteFromFolioModal" data-cms-key="btnDeleteFromFolioModal" data-track="folio_modal_delete">Delete this reference and data</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 4: Delete confirmation -->
+  <div class="modal-backdrop" id="deleteConfirmModal" role="dialog" aria-modal="true" aria-labelledby="deleteConfirmTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="deleteConfirmTitle" data-cms-key="deleteConfirmTitle">Delete your reference and all your data?</h3>
+        <button type="button" class="modal-close" data-close-modal="deleteConfirmModal" data-cms-aria="ariaClose" aria-label="Close">×</button>
+      </div>
+      <div class="danger-callout" data-cms-key="deleteConfirmWarn">
+        Once you delete your data, it will not be possible to resend your documents or make edits under this reference. If you need to change any details later, you will have to pay again to generate a new letter.
+      </div>
+      <div style="display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap;">
+        <button type="button" class="btn" data-close-modal="deleteConfirmModal" data-cms-key="btnCancel">Cancel</button>
+        <button type="button" class="btn btn-danger-solid" id="confirmDeleteBtn" data-cms-key="confirmDeleteBtn" data-track="folio_delete_confirm">Yes, delete permanently</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Optional analytics/pixel consent banner (activated only from admin panel when tags exist) -->
+  <div class="consent-banner" id="consentBanner" data-consent-mode="off" role="region" aria-label="Privacy preferences" hidden>
+    <p data-cms-key="consentText">We use essential cookies and optional analytics to improve this form. We never send personal letter data.</p>
+    <div class="consent-actions">
+      <button type="button" class="btn btn-sm" id="consentRejectBtn" data-cms-key="consentReject">Essential only</button>
+      <button type="button" class="btn btn-primary btn-sm" id="consentAcceptBtn" data-cms-key="consentAccept">Accept analytics</button>
+    </div>
+  </div>
+
+  <!-- Shared main script -->
+  <script src="../app.js" defer></script>
+<script src="../rv-cms-runtime.js" defer></script>
+  <!-- RV_ANALYTICS_BODY_END_SLOT -->
+</body>
+</html>

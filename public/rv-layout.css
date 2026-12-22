@@ -1,0 +1,148 @@
+/* public/rv-layout.css */
+.rv-layout-flow {
+  display: flex;
+  flex-direction: column;
+}
+
+.rv-flow-section {
+  order: var(--sec-order, 100);
+  width: 100%;
+}
+
+@media (max-width: 768px) {
+  .rv-flow-section {
+    order: var(--sec-order-mobile, var(--sec-order, 100));
+  }
+}
+
+.rv-flow-section[hidden],
+.rv-flow-section[data-section-visible="false"] {
+  display: none !important;
+}
+
+/* Alternar columnas del workspace desde el panel */
+#secWorkspace[data-workspace-layout="preview-left"] .form-col {
+  order: 2;
+}
+#secWorkspace[data-workspace-layout="preview-left"] .preview-col {
+  order: 1;
+}
+
+/* Banner de folio: botones y contador de ediciones */
+.folio-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.folio-edits-badge {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1px solid #a7f3d0;
+  color: var(--rv-primary);
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+/* Bloque Beneficios */
+.benefits-section {
+  margin-top: 14px;
+}
+.benefits-panel {
+  margin-bottom: 0;
+}
+.benefits-head h2 {
+  margin: 0 0 4px;
+  font-size: 1.05rem;
+  color: var(--rv-dark);
+}
+.benefits-head p {
+  margin: 0 0 14px;
+  font-size: 0.84rem;
+  color: var(--rv-secondary);
+}
+.benefits-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+@media (max-width: 900px) {
+  .benefits-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.benefit-card {
+  background: var(--rv-soft);
+  border: 1px solid var(--rv-border);
+  border-radius: 10px;
+  padding: 14px 16px;
+}
+.benefit-card h3 {
+  margin: 0 0 6px;
+  font-size: 0.92rem;
+  color: var(--rv-primary);
+}
+.benefit-card p {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--rv-secondary);
+  line-height: 1.45;
+}
+
+/* Estado activo del botón "Sólo cuento con un correo" inyectado por app.js */
+.btn.is-active {
+  background: var(--rv-soft);
+  border-color: var(--rv-primary);
+  color: var(--rv-primary);
+}
+
+/* Banner de consentimiento opcional */
+.consent-banner {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  max-width: 420px;
+  z-index: 55;
+  background: var(--rv-white);
+  border: 1px solid var(--rv-border);
+  border-left: 4px solid var(--rv-primary);
+  border-radius: 10px;
+  padding: 14px 16px;
+  box-shadow: 0 12px 32px rgba(25, 44, 39, 0.16);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.consent-banner[hidden] {
+  display: none !important;
+}
+.consent-banner p {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--rv-secondary);
+}
+.consent-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+@media (max-width: 600px) {
+  .consent-banner {
+    left: 12px;
+    right: 12px;
+    max-width: none;
+  }
+}
+
+/* Conector opcional para botones de descarga generados por Worker */
+.server-downloads-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
